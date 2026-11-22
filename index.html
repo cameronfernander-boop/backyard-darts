@@ -68,6 +68,7 @@ header.bar .t{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis
 #keys button{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px 0;font-size:24px;font-weight:700;color:var(--ink)}
 #keys button:active{background:var(--press)}
 #keys .go{background:var(--green);border-color:var(--green);color:#fff;font-size:18px}
+#keys .bustK{grid-column:1/-1;padding:11px 0;font-size:17px;color:var(--red,#d33);border-color:var(--red,#d33)}
 .co{display:flex;align-items:center;justify-content:space-around;gap:6px;background:#2e8b2e;color:#fff;border-radius:12px;padding:8px 10px;margin:8px 0 0;font-weight:800;font-size:24px}
 .co.set{background:#007a92}
 .co small{font-size:13px;font-weight:700}
@@ -305,6 +306,7 @@ details p{color:var(--mute);margin:8px 0 0;line-height:1.5}
     <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
     <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
     <button data-k="del">⌫</button><button data-k="0">0</button><button data-k="go" class="go">Enter</button>
+    <button data-k="bust" class="bustK">Bust</button>
   </div>
   <div id="tapPad" class="tapPad" style="display:none"></div>
 </section>
@@ -840,6 +842,7 @@ function key(k){
   if(!G||G.over||$('dblModal').classList.contains('on')||cpuNow()||waitOn())return;
   if(k==='del')entry=entry.slice(0,-1);
   else if(k==='go')return submit();
+  else if(k==='bust'){entry='';return commit(0,true)}
   else if(entry.length<3)entry+=k;
   draw();
 }
@@ -857,7 +860,7 @@ function fitStack(){
 }
 function cardStack(){
   const n=G?G.players.length:0,h=innerHeight,tap=inMode==='tap';
-  return n===2?h>=(tap?790:740):n===3?h>=(tap?880:830):false;
+  return n===2?h>=(tap?790:790):n===3?h>=(tap?880:880):false;
 }
 window.addEventListener('resize',()=>{
   if(G&&$('game').classList.contains('on')){$('cards').classList.toggle('stack',cardStack());fitStack()}
