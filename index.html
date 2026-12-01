@@ -66,14 +66,15 @@ header.bar .t{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis
 #leave{text-align:center;color:var(--mute);min-height:22px;margin-bottom:8px}
 #keys{display:flex;flex-direction:column;gap:8px;margin-top:auto}
 #keys .kMain{display:grid;grid-template-columns:56px repeat(3,1fr) 56px;gap:8px}
-#keys .kBot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#keys .kBot{display:grid;grid-template-columns:repeat(3,1fr) 64px;gap:8px}
+#keys .kMain .go{grid-column:span 2;font-size:22px}
 #keys button{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px 0;font-size:24px;font-weight:700;color:var(--ink)}
 #keys button:active{background:var(--press)}
 #keys .go{background:var(--green);border-color:var(--green);color:#fff;font-size:18px}
 #keys .qk{padding:0;font-size:18px;color:var(--green);border-color:var(--aqua);background:var(--tint)}
 #keys .kBot .qk{padding:11px 0;font-size:20px}
 @media(max-height:720px){#keys button{padding-top:10px;padding-bottom:10px}#keys .kMain button{padding-top:0;padding-bottom:0}#keys .kMain>*{min-height:44px}#keys .kBot .qk{padding:8px 0}}
-#keys .bustK{padding:0;font-size:14px;color:var(--red);border-color:var(--red)}
+#keys .bustK{padding:11px 0;font-size:14px;color:var(--red);border-color:var(--red)}
 .co{display:flex;align-items:center;justify-content:space-around;gap:6px;background:#2e8b2e;color:#fff;border-radius:12px;padding:8px 10px;margin:8px 0 0;font-weight:800;font-size:24px}
 .co.set{background:#007a92}
 .co small{font-size:13px;font-weight:700}
@@ -311,9 +312,9 @@ details p{color:var(--mute);margin:8px 0 0;line-height:1.5}
     <button class="qk" data-q="26">26</button><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="qk" data-q="57">57</button>
     <button class="qk" data-q="41">41</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="qk" data-q="60">60</button>
     <button class="qk" data-q="43">43</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="qk" data-q="85">85</button>
-    <button class="qk" data-q="45">45</button><button data-k="del">⌫</button><button data-k="0">0</button><button data-k="go" class="go">Enter</button><button data-k="bust" class="bustK">Bust</button>
+    <button class="qk" data-q="45">45</button><button data-k="del">⌫</button><button data-k="0">0</button><button data-k="go" class="go">Enter</button>
    </div>
-   <div class="kBot"><button class="qk" data-q="100">100</button><button class="qk" data-q="140">140</button><button class="qk" data-q="180">180</button></div>
+   <div class="kBot"><button class="qk" data-q="100">100</button><button class="qk" data-q="140">140</button><button class="qk" data-q="180">180</button><button data-k="bust" class="bustK">Bust</button></div>
   </div>
   <div id="tapPad" class="tapPad" style="display:none"></div>
 </section>
