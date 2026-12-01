@@ -66,7 +66,7 @@ header.bar .t{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis
 #leave{text-align:center;color:var(--mute);min-height:22px;margin-bottom:8px}
 #keys{display:flex;flex-direction:column;gap:8px;margin-top:auto}
 #keys .kMain{display:grid;grid-template-columns:56px repeat(3,1fr) 56px;gap:8px}
-#keys .kBot{display:grid;grid-template-columns:repeat(3,1fr) 50px 50px;gap:6px}
+#keys .kBot{display:grid;grid-template-columns:50px repeat(3,1fr) 50px;gap:6px}
 #keys .kMain .go{grid-column:span 2;font-size:22px}
 #keys button{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px 0;font-size:24px;font-weight:700;color:var(--ink)}
 #keys button:active{background:var(--press)}
@@ -315,7 +315,7 @@ details p{color:var(--mute);margin:8px 0 0;line-height:1.5}
     <button class="qk" data-q="43">43</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="qk" data-q="85">85</button>
     <button class="qk" data-q="45">45</button><button data-k="del">⌫</button><button data-k="0">0</button><button data-k="go" class="go">Enter</button>
    </div>
-   <div class="kBot"><button class="qk" data-q="100">100</button><button class="qk" data-q="140">140</button><button class="qk" data-q="180">180</button><button data-k="miss" class="missK">Miss</button><button data-k="bust" class="bustK">Bust</button></div>
+   <div class="kBot"><button data-k="miss" class="missK">Miss</button><button class="qk" data-q="100">100</button><button class="qk" data-q="140">140</button><button class="qk" data-q="180">180</button><button data-k="bust" class="bustK">Bust</button></div>
   </div>
   <div id="tapPad" class="tapPad" style="display:none"></div>
 </section>
