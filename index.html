@@ -17,7 +17,7 @@
 button,#display,#cards{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 button{font:inherit;cursor:pointer;border:0}
-.screen{display:none;max-width:520px;margin:0 auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));min-height:100%}
+.screen{display:none;max-width:520px;margin:0 auto;padding:16px 16px calc(48px + env(safe-area-inset-bottom));min-height:100%}
 .screen.on{display:flex;flex-direction:column}
 h1{margin:8px 0 2px;font-size:28px;color:var(--green)}
 .sub{color:var(--mute);margin:0 0 20px}
@@ -528,7 +528,7 @@ details p{color:var(--mute);margin:8px 0 0;line-height:1.5}
 </section>
 
 <section id="profile" class="screen">
-  <header class="bar"><button id="pfBack">‹ Home</button><div class="t">My profile</div><div></div></header>
+  <header class="bar"><button id="pfBack">‹ Home</button><div class="t">My profile</div><div><button id="pfOutTop">Sign out</button></div></header>
   <div class="pfTop"><div id="pfAvatar"></div></div>
   <h2>Name</h2>
   <div class="row"><input id="pfName" maxlength="14"><button id="pfSave" class="x" style="width:auto;padding:0 16px">Save</button></div>
@@ -2088,6 +2088,7 @@ $('pfFile').addEventListener('change',e=>{
   img.src=URL.createObjectURL(f);
   e.target.value='';
 });
+$('pfOutTop').addEventListener('click',()=>$('pfOut').click());
 $('pfOut').addEventListener('click',()=>{
   if(live.code){const c=live.code;live.code=null;try{localStorage.removeItem('byd-live')}catch(e){}cloud.api.endSession(c).catch(()=>{});drawLiveBtns()}
   cloud.api.signOut().catch(()=>{});show('home');
