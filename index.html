@@ -1962,7 +1962,7 @@ function friendly(e){
   return 'Something went wrong. Please try again.';
 }
 function openAuth(){
-  if(!cloud.api){toast(cloud.failed?'Accounts need an internet connection':'Connecting… try again in a moment');return}
+  if(!cloud.api){toast(cloud.failed?'Accounts need an internet connection':'Connecting… try again in a moment');if(cloud.failed&&!cloud.initing){cloud.failed=false;initCloud()};return}
   setAuthMode('in');show('auth');
 }
 function openProfile(){drawProfile();show('profile')}
@@ -2137,7 +2137,7 @@ try{watch.me=localStorage.getItem('byd-live-me')||''}catch(e){}
 const joinMsg=t=>{$('joinMsg').textContent=t};
 function unwatch(){if(watch.unsub){try{watch.unsub()}catch(e){}watch.unsub=null}}
 function openJoin(){
-  if(!cloud.api){toast(cloud.failed?'Joining needs an internet connection':'Connecting… try again in a moment');return}
+  if(!cloud.api){toast(cloud.failed?'Joining needs an internet connection':'Connecting… try again in a moment');if(cloud.failed&&!cloud.initing){cloud.failed=false;initCloud()};return}
   joinMsg('');show('join');
 }
 function joinGo(){
@@ -2388,7 +2388,7 @@ function setCountry(cc){
 }
 let lbMode='country',lbToken=0;
 function openLb(){
-  if(!cloud.api){toast(cloud.failed?'The leaderboard needs an internet connection':'Connecting… try again in a moment');return}
+  if(!cloud.api){toast(cloud.failed?'The leaderboard needs an internet connection':'Connecting… try again in a moment');if(cloud.failed&&!cloud.initing){cloud.failed=false;initCloud()};return}
   if(!cloud.user){toast('Sign in to see the leaderboard');openAuth();return}
   lbMode=cloud.profile&&cloud.profile.country?'country':'world';
   show('lb');drawLb();
@@ -2548,7 +2548,7 @@ function olStore(v){try{if(v)localStorage.setItem(OL_KEY,JSON.stringify(v));else
 function waitOn(){return !!(G&&G.online&&!G.over&&G.turn!==G.online.me)}
 function olMsg(t,ok){const m=$('olMsg');m.textContent=t?L(t):'';m.classList.toggle('ok',!!ok)}
 function olReady(){
-  if(!cloud.api){toast(cloud.failed?'Online play needs an internet connection':'Connecting… try again in a moment');return false}
+  if(!cloud.api){toast(cloud.failed?'Online play needs an internet connection':'Connecting… try again in a moment');if(cloud.failed&&!cloud.initing){cloud.failed=false;initCloud()};return false}
   if(!cloud.user||!cloud.profile){toast('Sign in to play online');openAuth();return false}
   return true;
 }
@@ -2962,6 +2962,8 @@ applyTheme(document.documentElement.getAttribute('data-theme')||'light');
 drawChip();
 initCloud();
 if(window.addEventListener)window.addEventListener('online',()=>{if(!cloud.api){cloud.failed=false;initCloud()}});
+/* if the connection wasn't ready when the app opened (common right after a TV box starts up), keep trying quietly */
+setInterval(()=>{if(!cloud.api&&cloud.failed&&!cloud.initing){cloud.failed=false;initCloud()}},10000);
 loadVoices();
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=loadVoices;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
