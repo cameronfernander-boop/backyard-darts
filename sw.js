@@ -1,4 +1,4 @@
-const CACHE = 'byd-v2';
+const CACHE = 'byd-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
@@ -14,13 +14,13 @@ self.addEventListener('activate', e => {
 });
 
 // Try the network first (so updates show up), fall back to the saved copy when offline.
-// Only our own files and the Firebase code libraries are saved. Live database traffic is left alone.
+// Only our own files are saved. Firebase code and live database traffic go straight to the internet,
+// because some older browsers (like Firefox on TV boxes) fail to load Firebase through a service worker.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   const ours = url.origin === self.location.origin;
-  const lib = url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/');
-  if (!ours && !lib) return;
+  if (!ours) return;
   e.respondWith(
     fetch(e.request)
       .then(res => {
