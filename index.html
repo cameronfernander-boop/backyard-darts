@@ -42,6 +42,9 @@ header.bar .t{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis
 .pc.cur{border-color:var(--green2);box-shadow:0 0 0 3px rgba(0,171,201,.18)}
 .pc .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pc .s{font-size:40px;font-weight:800;line-height:1.1}
+#cards:not(.stack){flex:1 0 auto}
+#cards:not(.stack) .pc{container-type:inline-size;display:flex;flex-direction:column;justify-content:center}
+#cards:not(.stack) .pc .s{font-size:clamp(40px,calc(100cqw / (var(--d,3) * .64)),92px);line-height:1.05}
 .pc .m{font-size:12px;color:var(--mute)}
 #cards:not(.stack) .pbar{display:none}
 #cards:not(.stack) .m span+span::before{content:' · '}
@@ -52,6 +55,7 @@ header.bar .t{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis
   .stack .s{font-size:64px;font-size:clamp(34px,calc(100cqh / var(--n,2) * .44),140px);line-height:1;flex:none}
   .stack .m{font-size:14px;margin-top:4px}
   .stack .pbar{display:block;margin:8px 4% 0;height:7px}
+  #cards.stack .s{font-size:clamp(34px,min(calc(100cqh / var(--n,2) * .6),calc(100cqw / (var(--d,3) * .66))),150px)}
   .stack.corner .m{position:absolute;top:10px;left:14px;right:14px;display:flex;flex-direction:row-reverse;justify-content:space-between;font-size:13px;margin:0}
   .stack.corner .m span+span::before{content:none}
   .stack .pc.cur{background:linear-gradient(160deg,#00869f,#006478);border-color:var(--green2);color:#fff}
@@ -63,6 +67,7 @@ header.bar .t{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis
 #turn{text-align:center;font-weight:700;margin:16px 0 4px}
 #display{text-align:center;font-size:56px;font-weight:800;min-height:68px}
 #display.dim{color:var(--dim)}
+#game.screen{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 #leave{text-align:center;color:var(--mute);min-height:22px;margin-bottom:8px}
 #keys{display:flex;flex-direction:column;gap:8px;margin-top:auto}
 #keys .kMain{display:grid;grid-template-columns:56px repeat(3,1fr) 56px;gap:8px}
@@ -1662,7 +1667,7 @@ function draw(){
   $('cards').innerHTML=G.players.map((p,i)=>{
     const last=p.visits.length?(p.visits[p.visits.length-1].bust?L('Bust'):p.visits[p.visits.length-1].v):'–';
     const pct=Math.max(0,Math.min(100,(G.start-p.score)/G.start*100));
-    return `<div class="pc ${i===G.turn&&!G.over?'cur':''}"><div class="n">${esc(p.name)}</div><div class="s">${p.score}</div><div class="m"><span>${L('Avg')} ${avg(p)}</span><span>${L('Last')} ${last}</span></div><div class="pbar"><i style="width:${pct}%"></i></div></div>`;
+    return `<div class="pc ${i===G.turn&&!G.over?'cur':''}"><div class="n">${esc(p.name)}</div><div class="s" style="--d:${String(p.score).length}">${p.score}</div><div class="m"><span>${L('Avg')} ${avg(p)}</span><span>${L('Last')} ${last}</span></div><div class="pbar"><i style="width:${pct}%"></i></div></div>`;
   }).join('');
   const p=G.players[G.turn];
   $('turn').textContent=G.over?'':(G.online&&G.turn===G.online.me?L('Your turn'):L("{name}'s turn",{name:p.name}));
@@ -1729,19 +1734,29 @@ function fitStack(){
   const c=$('cards'),g=$('game');
   g.classList.remove('tight');
   if(c.classList.contains('stack'))fitStack2(c);
+  if(c.classList.contains('stack')&&c.querySelector('.s')){
+    const fsOf=()=>parseFloat(getComputedStyle(c.querySelector('.s')).fontSize)||0;
+    const big=fsOf();c.classList.remove('stack');
+    if(big>=fsOf())c.classList.add('stack');
+  }
   if(g.classList.contains('on')&&g.scrollHeight>innerHeight+1){
     if(c.classList.contains('stack'))c.classList.remove('stack');
     if(g.scrollHeight>innerHeight+1)g.classList.add('tight');
     if(g.scrollHeight>innerHeight+1)g.classList.add('tight2');
   }else g.classList.remove('tight2');
+  if(g.classList.contains('on')&&!c.classList.contains('stack')){
+    const ss=[...c.querySelectorAll('.s')];ss.forEach(e=>e.style.fontSize='');
+    let fs=ss.length?parseFloat(getComputedStyle(ss[0]).fontSize):0;
+    while(fs>40&&g.scrollHeight>innerHeight+1){fs=Math.max(40,fs-6);ss.forEach(e=>e.style.fontSize=fs+'px')}
+  }
 }
 function fitStack2(c){
   const bad=[...c.querySelectorAll('.pc')].some(el=>{const n=el.querySelector('.n').getBoundingClientRect(),sc=el.querySelector('.s').getBoundingClientRect();return el.scrollHeight>el.clientHeight+1||n.bottom>sc.top+2||n.height<18});
   if(bad)c.classList.remove('stack');
 }
 function cardStack(){
-  const n=G?G.players.length:0,h=innerHeight,tap=inMode==='tap';
-  return n===2?h>=(tap?790:790):n===3?h>=(tap?880:880):false;
+  const n=G?G.players.length:0;
+  return n>=1&&n<=3;
 }
 window.addEventListener('resize',()=>{
   if(G&&$('game').classList.contains('on')){$('cards').classList.toggle('stack',cardStack());fitStack()}
