@@ -7310,6 +7310,7 @@ $('openList').addEventListener('click',e=>{const b=e.target.closest('[data-open]
 {const _s=show;show=function(id){const r=_s.apply(this,arguments);if(id!=='online'&&openUnsub){try{openUnsub()}catch(x){}openUnsub=null}return r}}
 
 setInterval(()=>{if(cloud.user&&cloud.api)invWatch()},5000);
+$('ocFr').parentNode.insertBefore($('ocTrn'),$('ocFr'));
 
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
