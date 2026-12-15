@@ -5055,7 +5055,16 @@ function tabSync(id){
   document.querySelectorAll('#tabBar [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tabNow));
 }
 const _showTabs=show;
-show=function(id){_showTabs(id);const s=document.querySelector('.screen.on');tabSync(s&&s.id);if(s&&s.id==='tMore')drawMe()};
+/* "‹ Back" buttons return to the tab page you came from (Practice, Online, More or Play), not always to Play. */
+const BACK_IDS=['tBack','nBack','abBack','fbBack','authBack','pfBack','olBack','joinBack','lbBack','coBack','vcHome'];
+const HUBS=['home','tPractice','tOnline','tMore'];
+let backTo='home',backing=false;
+BACK_IDS.forEach(id=>{const b=$(id);if(b)b.textContent='‹ Back'});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest(BACK_IDS.map(i=>'#'+i).join(','))){backing=true;setTimeout(()=>backing=false,0)}},true);
+show=function(id){
+  if(backing&&id==='home'&&!gateOn())id=backTo;
+  if(HUBS.includes(id))backTo=id;
+  _showTabs(id);const s=document.querySelector('.screen.on');tabSync(s&&s.id);if(s&&s.id==='tMore')drawMe()};
 $('tabBar').addEventListener('click',e=>{
   const b=e.target.closest('[data-tab]');if(!b)return;
   const t=b.dataset.tab;
