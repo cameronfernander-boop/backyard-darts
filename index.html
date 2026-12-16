@@ -5877,7 +5877,7 @@ const HF_FILL=/^(ok|okay|uh|um|so|and|hey|alright|right|bueno|eh|euh|alors)$/;
 /* returns null (ignore), {none:true} (said "Score" but no number), {v}, {bust:true} or {undo:true} */
 function hfParse(t){
   t=t.toLowerCase().replace(/(\d):(\d\d)/g,'$1$2').replace(/[,.!?¿¡"]/g,' ').replace(/-/g,' ');
-  const ws=t.split(/\s+/).filter(Boolean),isTrig=new RegExp('^'+HF_TRIG.source.replace(/\\b/g,'')+'$');
+  const ws=hfTenToTon(t.split(/\s+/).filter(Boolean)),isTrig=new RegExp('^'+HF_TRIG.source.replace(/\\b/g,'')+'$');
   let none=null;
   for(let i=0;i<ws.length;i++){
     if(!isTrig.test(ws[i]))continue;
@@ -5891,9 +5891,23 @@ function hfParse(t){
 /* "Ton", "Ton 40", "Ton 80", "Ton 14"... work on their own, without saying "Score" first.
    Only at the start of what was heard, so "we had a ton of fun" isn't taken as a score. */
 const HF_TON=/^(ton|tons|tonne|tonnes|tun)$/;
+/* Phones often hear "ton" as "ten" or "10", and "ton 80" as "1080" or "10 80".
+   Nobody scores "ten eighty", so 10 followed by another number is a ton. */
+function hfTenToTon(ws){
+  const out=[],isNum=w=>(/^\d+$/.test(w)&&+w>=1&&+w<=80)||(w in HF_N&&HF_N[w]>=1&&HF_N[w]<=80);
+  for(let i=0;i<ws.length;i++){
+    const w=ws[i],m=/^10(\d\d)$/.exec(w);
+    if(m&&+m[1]>=1&&+m[1]<=80){out.push('ton',String(+m[1]));continue}
+    if((w==='10'||w==='ten')&&i+1<ws.length&&isNum(ws[i+1])){out.push('ton');continue}
+    out.push(w);
+  }
+  return out;
+}
 function hfTon(ws){
   let i=0;while(i<ws.length&&HF_FILL.test(ws[i]))i++;
   if(ws[i]==='a'&&HF_TON.test(ws[i+1]||''))i++;
+  /* just "ten" on its own, with no "Score" before it, can only mean a ton */
+  if(ws.length===i+1&&(ws[i]==='10'||ws[i]==='ten'))return{v:100};
   if(!HF_TON.test(ws[i]||''))return null;
   const rest=ws.slice(i+1);
   /* "ton" followed by other talk is not a score: only numbers may follow (and "and") */
@@ -5933,7 +5947,9 @@ function hfHeard(alts){
   if(!HF_TRIG.test(txt)){if(Date.now()<hf.undoUntil&&HF_UNDO.test(txt)){hf.undoUntil=0;$('undo').click();hfStatus(L('Undone'),'on',5000)}return}
   if(!G||G.over||cpuNow()||waitOn())return;
   let r=null;
-  for(const a of alts){const p=hfParse(a);if(p&&!p.none){r=p;break}if(p&&!r)r=p}
+  /* if any of the phone's guesses heard "ton", trust that one */
+  for(const a of alts){if(!/\b(ton|tons|tonne|tonnes)\b/i.test(a))continue;const p=hfParse(a);if(p&&!p.none){r=p;break}}
+  if(!r)for(const a of alts){const p=hfParse(a);if(p&&!p.none){r=p;break}if(p&&!r)r=p}
   if(!r)return;
   if(r.undo){$('undo').click();hfStatus(L('Undone'),'on',5000);return}
   if(r.none){hf.fails++;hfStatus(hf.fails>=2?L('Too noisy? Use the keypad, or move closer to the phone.'):L('Didn\'t catch the number. Say "Score" and your points again.'),'err',8000);buzz('bust');return}
