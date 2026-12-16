@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Backyard Darts · Free dart scoring, training and leagues</title>
+<meta name="description" content="Hands-free voice scoring, leagues and tournaments, Video Coach, junior players and 11 games. Free, no ads. Made in The Bahamas.">
+<meta name="theme-color" content="#00abc9">
+<meta name="copyright" content="© 2026 Cameron Fernander. All rights reserved.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Backyard Darts">
+<meta property="og:title" content="You're invited to Backyard Darts 🎯">
+<meta property="og:description" content="Hands-free voice scoring, leagues and tournaments, Video Coach, junior players and 11 games. Free, no ads.">
+<meta property="og:url" content="https://cameronfernander-boop.github.io/backyard-darts/welcome.html">
+<meta property="og:image" content="https://cameronfernander-boop.github.io/backyard-darts/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://cameronfernander-boop.github.io/backyard-darts/og-image.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--aqua:#00abc9;--deep:#007a92;--gold:#f4c430;--ink:#14262c;--mute:#5d6f74;--bg:#f5f6f4;--card:#fff;--line:#e1e6e4}
+@media (prefers-color-scheme:dark){:root{--ink:#e9f2f4;--mute:#9fb3b8;--bg:#0e1a1e;--card:#17272c;--line:#29424a}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:620px;margin:0 auto;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+a{color:inherit}
+.hero{position:relative;overflow:hidden;margin:12px 0 0;border-radius:22px;background:linear-gradient(135deg,#00b8d6 0%,#0093b0 60%,#007a92 100%);color:#fff;padding:26px 22px 24px 92px;min-height:250px;box-shadow:0 10px 30px rgba(0,122,146,.25)}
+.hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;background:var(--gold)}
+.tri{position:absolute;left:0;top:0;height:100%;width:74px}
+.inv{display:none;align-items:center;gap:6px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700;margin-bottom:12px}
+.brand{font-size:15px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.9;margin:0 0 6px}
+h1{font-size:34px;line-height:1.08;margin:0 0 10px;letter-spacing:-.01em}
+.sub{font-size:17px;line-height:1.4;margin:0 0 18px;opacity:.95}
+.cta{display:block;text-align:center;text-decoration:none;background:var(--gold);color:#14262c;font-weight:900;font-size:19px;padding:16px 18px;border-radius:14px;box-shadow:0 4px 0 #c99d13}
+.cta:active{transform:translateY(2px);box-shadow:0 2px 0 #c99d13}
+.free{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:13px;font-weight:700}
+.free span{background:rgba(0,0,0,.18);border-radius:999px;padding:4px 10px}
+h2{font-size:22px;margin:30px 2px 4px}
+.lead{color:var(--mute);margin:0 2px 14px;font-size:15px}
+.big{display:grid;gap:12px}
+.feat{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;border-left:6px solid var(--aqua)}
+.feat:nth-child(even){border-left-color:var(--gold)}
+.fi{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:28px;background:rgba(0,171,201,.12)}
+.feat:nth-child(even) .fi{background:rgba(244,196,48,.18)}
+.feat h3{margin:2px 0 4px;font-size:18px}
+.feat p{margin:0;color:var(--mute);font-size:15px;line-height:1.45}
+.say{display:inline-block;background:var(--ink);color:var(--bg);border-radius:8px;padding:1px 7px;font-weight:700;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:14px;font-weight:600}
+.games{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.games div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:700;font-size:15px}
+.games small{display:block;color:var(--mute);font-weight:500;font-size:12px;margin-top:2px}
+.steps{counter-reset:s;display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.45}
+.steps li:before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--aqua);color:#fff;font-weight:900;display:grid;place-items:center}
+.end{margin:26px 0 0;text-align:center}
+.end .cta{margin-bottom:10px}
+footer{margin-top:30px;text-align:center;color:var(--mute);font-size:13px;line-height:1.7}
+@media (min-width:560px){h1{font-size:40px}.hero{padding:34px 30px 30px 110px}.tri{width:88px}}
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <svg class="tri" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,0 100,50 0,100" fill="#000"/></svg>
+    <div class="inv" id="inv">🎯 <span id="invName"></span></div>
+    <p class="brand">Backyard Darts</p>
+    <h1>Score. Train. Compete.</h1>
+    <p class="sub">The dart app made by dart players in The Bahamas, for every board from the backyard to the league night.</p>
+    <a class="cta" id="go1" href="./">Start playing free</a>
+    <div class="free"><span>✓ Free</span><span>✓ No ads</span><span>✓ Nothing to download</span><span>✓ iPhone & Android</span></div>
+  </section>
+
+  <h2>What makes it different</h2>
+  <p class="lead">The things players kept asking for, all in one free app.</p>
+  <div class="big">
+    <div class="feat"><div class="fi">🎙️</div><div><h3>Hands-free scoring</h3><p>Stay at the oche and just say <span class="say">Score 60</span> or <span class="say">Score ton 80</span>. The app checks it with you before it counts.</p></div></div>
+    <div class="feat"><div class="fi">🏆</div><div><h3>Leagues and tournaments</h3><p>Knockouts, round robins, groups and full league seasons. Singles, doubles or teams, with live scores everyone can follow on their own phone.</p></div></div>
+    <div class="feat"><div class="fi">🎥</div><div><h3>Video Coach</h3><p>Film your throw and get tips on your elbow, follow-through and balance. The video never leaves your phone.</p></div></div>
+    <div class="feat"><div class="fi">🧒</div><div><h3>Junior players</h3><p>Parents add their kids with no email needed. Juniors get their own stats and their own leaderboard, with safe online play.</p></div></div>
+    <div class="feat"><div class="fi">✅</div><div><h3>Fair-play rankings</h3><p>Leaderboard wins only count against real opponents who confirm the result. No fake wins at the top.</p></div></div>
+    <div class="feat"><div class="fi">👥</div><div><h3>Teams in every game</h3><p>One shared score, turns that rotate automatically, and the computer can even play as your teammate.</p></div></div>
+  </div>
+
+  <h2>Plus everything else</h2>
+  <p class="lead">All built in.</p>
+  <div class="chips">
+    <span>🔁 Match replays</span><span>🧮 Math and checkout trainer</span><span>🌐 Online play</span><span>🎤 Voice chat</span>
+    <span>📺 TV scoreboard</span><span>📊 Stats and your year in darts</span><span>🤖 Play the computer</span><span>🎯 Accuracy Coach</span>
+    <span>🏳️ Your country's flag as the theme</span><span>🎉 Junkanoo, holiday and birthday themes</span><span>🗣️ English, Español, Français, Kreyòl</span><span>📤 Share your results</span>
+  </div>
+
+  <h2>11 games to play</h2>
+  <p class="lead">From league night favorites to practice drills.</p>
+  <div class="games">
+    <div>301 to 1001<small>Count down, finish on a double</small></div>
+    <div>Cricket<small>And Cut-throat Cricket</small></div>
+    <div>Around the World<small>And Round the Clock doubles</small></div>
+    <div>Killer<small>Party game for a crowd</small></div>
+    <div>Shanghai<small>Single, double, triple</small></div>
+    <div>Halve-It<small>Miss and lose half</small></div>
+    <div>Bob's 27<small>Doubles practice</small></div>
+    <div>121 and Catch 40<small>Checkout practice</small></div>
+  </div>
+
+  <h2>Start in a minute</h2>
+  <ol class="steps">
+    <li>Tap <b>&nbsp;Start playing free&nbsp;</b> and pick a game. No account needed.</li>
+    <li>Add it to your home screen so it opens like an app: on iPhone, tap Share, then Add to Home Screen. On Android, tap the menu, then Add to Home screen.</li>
+    <li>Make a free account to play online, join tournaments and climb the leaderboard.</li>
+  </ol>
+
+  <div class="end">
+    <a class="cta" id="go2" href="./">Start playing free</a>
+  </div>
+
+  <footer>Made in The Bahamas 🇧🇸<br><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Use</a><br>© 2026 Cameron Fernander. All rights reserved.</footer>
+</main>
+<script>
+(function(){
+  try{
+    var n=(new URLSearchParams(location.search).get('from')||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,24);
+    if(n){document.getElementById('invName').textContent=n+' invited you';document.getElementById('inv').style.display='inline-flex';document.title=n+' invited you to Backyard Darts'}
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
