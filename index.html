@@ -892,6 +892,9 @@ body.jrMode #lbTabO,body.jrMode #mOnline,body.jrMode #mPro,body.jrMode #meAcct,b
 .repOpts label{display:flex;align-items:center;gap:10px;font-size:15px}
 #repText{width:100%;box-sizing:border-box;border-radius:10px;padding:10px;font:inherit;margin-bottom:6px;border:2px solid var(--line,#ddd);background:var(--card,#fff);color:inherit}
 
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.tabBar{-webkit-transform:translateZ(0);transform:translateZ(0)}
+
 .abCopy{text-align:center;color:var(--mute);font-size:13px;margin:14px 12px 24px}
 </style>
 </head>
@@ -8256,6 +8259,20 @@ $('repSend').addEventListener('click',async()=>{
   catch(e){$('repSend').disabled=false;$('repMsg').textContent=L('Couldn\'t send. Check your connection.')}
 });
 $('tabIn').addEventListener('click',()=>{agePending=null});
+/* ---------- turning the phone ----------
+   iPhones sometimes leave the bottom tab bar stuck in the middle of the screen after the phone is turned
+   from sideways back to upright. After every turn, make the phone place it again. */
+function orientFix(){
+  const b=$('tabBar');if(!b)return;
+  b.style.display='none';void b.offsetHeight;b.style.display='';
+  const y=window.scrollY||0;window.scrollTo(0,y+1);window.scrollTo(0,y);
+}
+function orientSoon(){[50,300,700,1200].forEach(t=>setTimeout(orientFix,t))}
+window.addEventListener('orientationchange',orientSoon);
+window.addEventListener('resize',orientSoon);
+if(window.visualViewport)visualViewport.addEventListener('resize',orientSoon);
+if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',orientSoon);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)orientSoon()});
 
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
