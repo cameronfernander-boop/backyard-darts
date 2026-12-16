@@ -4998,7 +4998,7 @@ function lkIsMe(n){const me=typeof cloud!=='undefined'&&cloud.profile&&cloud.pro
 /* linked players get a gold 🔗 badge; tapping it unlinks */
 function lkBtn(ctx,i,n){if(lkIsMe(n))return'';const l=lkGet(n);return l?`<button class="lk on" data-lku="${ctx}" data-li="${i}" aria-label="${esc(L('Linked account'))}">🔗</button>`:''}
 function lkArr(ctx){return ctx==='x'?names:gNames}
-function lkRedraw(ctx){ctx==='x'?drawSetup():drawGSetup()}
+function lkRedraw(ctx){ctx==='t'?trnDrawForm():ctx==='x'?drawSetup():drawGSetup()}
 function lkDropClose(){document.querySelectorAll('.lkDrop').forEach(d=>d.remove())}
 let lkShown=[];
 /* as you type a player's name, matching accounts drop down under the box */
@@ -5019,10 +5019,12 @@ function lkSuggest(ctx,i,inp){
     inp.closest('.row').after(d);
   },300);
 }
+function lkNameAt(ctx,i){if(ctx==='t'){const en=trnF&&trnF.ents[+i];return en?en.n:''}return lkArr(ctx)[i]}
+function lkSetAt(ctx,i,nm){if(ctx==='t'){const en=trnF&&trnF.ents[+i];if(en)en.n=nm;return}lkArr(ctx)[i]=nm}
 function lkPick(ctx,i,a){
-  const arr=lkArr(ctx),old=arr[i],nm=String(a.name).slice(0,14);
+  const old=lkNameAt(ctx,i),nm=String(a.name).slice(0,14);
   lkMap();if(lkGet(old)&&lkKey(old)!==lkKey(nm))delete LK[lkKey(old)];
-  arr[i]=nm;
+  lkSetAt(ctx,i,nm);
   LK[lkKey(nm)]={uid:a.uid,name:nm,av:a.avatar||a.av||null,cc:a.country||a.cc||'',t:Date.now()};
   const ks=Object.keys(LK);if(ks.length>30){ks.sort((x,y)=>(LK[x].t||0)-(LK[y].t||0)).slice(0,ks.length-30).forEach(k=>delete LK[k])}
   lkSaveMap();lkDropClose();
@@ -5062,6 +5064,8 @@ function lkSend(st,kind,sid,idx){
     pl.forEach((p,pi)=>{
       const l=lkGet(p.name);if(!l)return;
       const d=stDelta(st,kind,pi,idx,'people');if(!d.g&&!d.legs)return;
+      d.mk=st.mk||sid;if(st.m)d.lg=st.m.w.slice();
+      if(kind==='x01')d.rp={dbl:!!st.dbl,f:st.first||0,w:(idx||[]).slice(),p:pl.map(q=>({n:q.name,c:0,v:(q.visits||[]).map(v=>v.bust?-1:(v.v||0)),d:(q.visits&&q.visits.length&&q.visits[q.visits.length-1].d)||3}))};
       const id=stHash(sid)+'_'+String(l.uid).slice(0,12)+'_'+cloud.user.uid.slice(0,6);
       ids.push(id);who.push(p.name);
       cloud.api.sendResult(id,{to:l.uid,from:cloud.user.uid,fromName:statsName()||L('Player'),kind,start:st.start||null,players:pl.map(q=>q.name),me:pi,d,at:Date.now()}).catch(()=>{});
@@ -5087,6 +5091,18 @@ function resClean(r){
   Object.keys(RES_CAP).forEach(k=>{d[k]=Math.max(0,Math.min(RES_CAP[k],Math.floor(+r.d[k]||0)))});
   d.best=Math.max(0,Math.min(180,Math.floor(+r.d.best||0)));d.hiCo=Math.max(0,Math.min(180,Math.floor(+r.d.hiCo||0)));
   if(d.w>d.g)d.w=d.g;if(d.lw>d.legs)d.lw=d.legs;
+  /* match key, legs score and replay, so the game opens from Recent games on this phone too */
+  const np=Array.isArray(r.players)?Math.min(r.players.length,8):0,me=Math.floor(+r.me);
+  if(np&&me>=0&&me<np)d.me=me;
+  if(typeof r.d.mk==='string'&&r.d.mk&&r.from)d.mk='r'+String(r.from).slice(0,8)+'_'+r.d.mk.slice(0,30);
+  const int=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.floor(+v||0)));
+  if(Array.isArray(r.d.lg)&&r.d.lg.length===np)d.lg=r.d.lg.map(v=>int(v,0,11));
+  const rp=r.d.rp;
+  if(r.kind==='x01'&&rp&&Array.isArray(rp.p)&&rp.p.length===np&&d.me!=null){
+    d.rp={dbl:!!rp.dbl,f:int(rp.f,0,np-1),w:(Array.isArray(rp.w)?rp.w:[]).map(v=>int(v,0,np-1)).slice(0,np),
+      p:rp.p.map(q=>({n:String(q&&q.n||'').slice(0,20),c:0,v:(Array.isArray(q&&q.v)?q.v:[]).slice(0,200).map(v=>+v<0?-1:int(v,0,180)),d:int(q&&q.d,1,3)||3}))};
+  }
+  if(r.at)d.t=Math.min(Date.now(),Math.floor(+r.at)||Date.now());
   return d;
 }
 const RES_BUSY_SCREENS=['game','cricket','atw','shanghai','bob','halve','killer','vcCam','coachPlay','tv','live'];
@@ -6330,7 +6346,7 @@ function trnDrawForm(){
   h+=f.ents.map((e,i)=>{
     const del=f.ents.length>2?`<button class="x" data-del="${i}">✕</button>`:'';
     if(u==='single'&&e.cpu>=0)return `<div class="row"><select data-cpu="${i}">${LEVELS.map((l,k)=>`<option value="${k}"${k===e.cpu?' selected':''}>🤖 ${esc(L('Computer'))} · ${esc(L(l.name))} (${esc(L('avg'))} ~${l.avg})</option>`).join('')}</select>${del}</div>`;
-    if(u==='single')return `<div class="row"><input data-e="${i}" data-k="n" value="${esc(e.n)}" maxlength="14" placeholder="${esc(L('Player {n}',{n:i+1}))}">${del}</div>`;
+    if(u==='single')return `<div class="row"><input data-e="${i}" data-k="n" value="${esc(e.n)}" maxlength="14" autocomplete="off" placeholder="${esc(L('Player {n}',{n:i+1}))}">${lkBtn('t',i,e.n)}${del}</div>`;
     if(u==='double')return `<div class="row trnPair"><input data-e="${i}" data-k="m0" value="${esc(e.m[0])}" maxlength="14" placeholder="${esc(L('Player {n}',{n:i*2+1}))}"><span>&amp;</span><input data-e="${i}" data-k="m1" value="${esc(e.m[1])}" maxlength="14" placeholder="${esc(L('Player {n}',{n:i*2+2}))}">${del}</div>`;
     return `<div class="trnTeam"><div class="row"><input data-e="${i}" data-k="n" value="${esc(e.n)}" maxlength="20" placeholder="${esc(L('Team {n}',{n:i+1}))}">${del}</div><textarea data-e="${i}" data-k="r" rows="2" placeholder="${esc(L('Players, separated by commas'))}">${esc(e.r)}</textarea></div>`;
   }).join('');
@@ -6358,6 +6374,23 @@ $('trnForm').addEventListener('click',e=>{
   if(e.target.id==='tfGo')trnCreate();
 });
 $('trnForm').addEventListener('input',e=>{
+  if(trnF&&trnF.unit==='single'&&e.target.dataset.k==='n'&&e.target.dataset.e!==undefined)lkSuggest('t',+e.target.dataset.e,e.target);
+},true);
+$('trnForm').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.lkDrop [data-uid]');if(!b)return;
+  e.preventDefault();
+  const dr=b.closest('.lkDrop'),a=lkShown.find(x=>x.uid===b.dataset.uid);
+  if(a)lkPick('t',+dr.dataset.i,a);
+});
+$('trnForm').addEventListener('click',e=>{
+  const u=e.target.closest('[data-lku]');if(!u)return;
+  e.stopImmediatePropagation();
+  const n=lkNameAt('t',+u.dataset.li);
+  if(confirm(L('Unlink {name}? This game won\'t be sent to their account.',{name:n}))){delete lkMap()[lkKey(n)];lkSaveMap();trnDrawForm()}
+},true);
+$('trnForm').addEventListener('focusout',()=>setTimeout(()=>{if(!$('trnForm').contains(document.activeElement))lkDropClose()},250));
+$('trnForm').addEventListener('change',e=>{if(trnF&&trnF.unit==='single'&&e.target.dataset.k==='n')setTimeout(()=>{if(!document.querySelector('.lkDrop'))trnDrawForm()},300)});
+$('trnForm').addEventListener('input',e=>{
   const t=e.target,f=trnF;
   if(t.id==='tfName')f.name=t.value;
   if(t.dataset.e!==undefined){const en=f.ents[+t.dataset.e],k=t.dataset.k;if(k==='n')en.n=t.value;else if(k==='r')en.r=t.value;else en.m[+k.slice(1)]=t.value}
@@ -6373,7 +6406,7 @@ async function trnCreate(){
   const cpuSeen={};
   let ents=f.ents.map((e,i)=>{
     if(f.unit==='single'&&e.cpu>=0&&trnCpuOK(f)){const b='🤖 '+L(LEVELS[e.cpu].name),c=cpuSeen[b]=(cpuSeen[b]||0)+1;return{n:c>1?b+' '+c:b,cpu:e.cpu}}
-    if(f.unit==='single')return{n:e.n.trim()};
+    if(f.unit==='single'){const n=e.n.trim(),l=lkGet(n),me=lkIsMe(n)&&cloud.user;return me?{n,u:cloud.user.uid}:l?{n,u:l.uid}:{n}}
     if(f.unit==='double'){const m=e.m.map(x=>x.trim()).filter(Boolean);return{n:m.join(' & '),m}}
     return{n:e.n.trim(),m:e.r.split(/[,\n]/).map(x=>x.trim()).filter(Boolean)};
   }).filter(e=>e.n);
@@ -6562,8 +6595,16 @@ $('trnSheet').addEventListener('click',e=>{
 });
 
 /* ---- playing a match and sending the result ---- */
+function trnLinkFor(t,list){
+  if(t.unit!=='single')return;
+  let ch=false;lkMap();
+  list.forEach(n=>{const e=t.ent.find(x=>x.n===n);if(!e||!e.u||(cloud.user&&e.u===cloud.user.uid)||lkIsMe(n))return;
+    const k=lkKey(n),cur=LK[k];if(cur&&cur.uid===e.u)return;LK[k]={uid:e.u,name:n,av:null,cc:'',t:Date.now()};ch=true});
+  if(ch)lkSaveMap();
+}
 function trnPlay(t,mid,rub,list,lv){
-  const g=t.g,keep=legTarget;lv=lv&&lv.length===list.length&&(g.k==='x01'||CPUG.includes(g.k))?lv:list.map(()=>-1);
+  const g=t.g,keep=legTarget;
+  if(rub===null||rub===undefined)try{trnLinkFor(t,list)}catch(e){}lv=lv&&lv.length===list.length&&(g.k==='x01'||CPUG.includes(g.k))?lv:list.map(()=>-1);
   trnPending={c:t.code,mid,rub,name:t.name};
   legTarget=Math.max(1,g.legs||1);
   try{
