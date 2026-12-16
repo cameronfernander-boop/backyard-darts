@@ -7386,7 +7386,7 @@ $('bullModal').addEventListener('click',e=>{
 const TM_L=['A','B','C','D'],TM_COL=['#00abc9','#f4a300','#8e7cc3','#2ecc71'];
 let tmOn={x:localStorage.getItem('byd-teams-x')==='1',g:localStorage.getItem('byd-teams-g')==='1',f:localStorage.getItem('byd-teams-f')==='1'};
 const tmT={x:[],g:[],f:[]};
-let tmPending=null,tmLast={};
+let tmPending=null,tmLast={},tmPendingC=null,tmLastC={};
 function tmFix(k,n){const a=tmT[k];while(a.length<n)a.push(a.length%2);a.length=n;if(n>=2&&new Set(a).size<2)a[n-1]=a[0]===0?1:0}
 function tmToggleHTML(k){return `<label class="toggle tmTog"><input type="checkbox" data-tm="${k}"${tmOn[k]?' checked':''}> 👥 ${esc(L('Play in teams (teammates share one score and take turns)'))}</label>${tmOn[k]?`<div class="tmBar"><span>${esc(L('Tap a letter to change team.'))}</span><button class="link" data-tmshuf="${k}">🎲 ${esc(L('Shuffle teams'))}</button></div>`:''}`}
 function tmChips(k,box){
@@ -7414,14 +7414,19 @@ function tmCount(k){return Math.max(...tmT[k])+1}
 function tmRedraw(k){if(k==='x')drawSetup();else if(k==='g')drawGSetup();else finSetup(finMode)}
 /* build the teams when the game starts */
 function tmBuild(k,list,cpu){
-  if((cpu||[]).some(l=>l>=0)){toast(L('Teams are for people only. Remove the computer players.'));return null}
+  cpu=list.map((_,i)=>(cpu||[])[i]>=0?cpu[i]:-1);
+  if(cpu.every(l=>l>=0)){toast(L('Add at least one human player'));return null}
   tmFix(k,list.length);
-  const groups=[0,1,2,3].map(t=>list.filter((_,i)=>tmT[k][i]===t)).filter(g=>g.length);
+  /* two computers with the same name get a number so the turn banner is clear */
+  list=list.map((n,i)=>{const same=list.slice(0,i).filter(x=>x===n).length;return same?n+' '+(same+1):n});
+  const idx=[0,1,2,3].map(t=>list.map((_,i)=>i).filter(i=>tmT[k][i]===t)).filter(g=>g.length);
+  const groups=idx.map(g=>g.map(i=>list[i]));
   if(groups.length<2){toast(L('Make at least 2 teams.'));return null}
   const tn=groups.map(g=>g.join(' & '));
   if(new Set(tn).size!==tn.length){toast(L('Each player needs a different name.'));return null}
   const map={};tn.forEach((n,i)=>map[n]=groups[i]);
-  tmPending=map;tmLast=map;
+  const cmap={};tn.forEach((n,i)=>cmap[n]=idx[i].map(j=>cpu[j]));
+  tmPending=map;tmLast=map;tmPendingC=cmap;tmLastC=cmap;
   return tn;
 }
 $('start').addEventListener('click',e=>{
@@ -7441,9 +7446,10 @@ $('gstart').addEventListener('click',e=>{
 /* attach the team list to the new game (also after rematch and next leg) */
 {const _mi=mInit;mInit=function(S,list){const r=_mi.apply(this,arguments);
   const map=tmPending||((list||[]).length&&list.every(n=>tmLast[n])?tmLast:null);
-  if(S&&map&&(list||[]).every(n=>map[n]))S.tm=list.map(n=>map[n].slice());
-  tmPending=null;return r}}
-{const _mc=mCarry;mCarry=function(old,fresh){const r=_mc.apply(this,arguments);if(old&&old.tm&&r&&!r.tm)r.tm=old.tm;if(old&&old.tc&&r)r.tc=old.tc.slice();return r}}
+  const cmap=tmPending?tmPendingC:tmLastC;
+  if(S&&map&&(list||[]).every(n=>map[n])){S.tm=list.map(n=>map[n].slice());S.tmc=list.map(n=>(cmap&&cmap[n]||map[n].map(()=>-1)).slice());if(S.players)S.players.forEach(p=>p.cpu=-1)}
+  tmPending=null;tmPendingC=null;return r}}
+{const _mc=mCarry;mCarry=function(old,fresh){const r=_mc.apply(this,arguments);if(old&&old.tm&&r&&!r.tm)r.tm=old.tm;if(old&&old.tmc&&r&&!r.tmc)r.tmc=old.tmc;if(old&&old.tc&&r)r.tc=old.tc.slice();return r}}
 
 /* whose turn inside the team */
 const TM_SCR={game:()=>G,cricket:()=>C,atw:()=>A,shanghai:()=>S,bob:()=>B,halve:()=>H,killer:()=>K,fin:()=>F};
@@ -7451,11 +7457,8 @@ Object.keys(TM_SCR).forEach(id=>{const sc=$(id);if(sc&&!sc.querySelector('.tmPil
 function tmWho(st,scr){
   if(!st||!st.tm||st.over)return null;
   const t=st.turn,team=st.tm[t];if(!team)return null;
-  let n;
-  if(scr==='game')n=(st.players[t].visits||[]).length;
-  else if(scr==='fin')n=(st.players[t].log||[]).length;
-  else{st.tc=st.tc||st.tm.map(()=>0);if(st._pt!=null&&st._pt!==t)st.tc[st._pt]=(st.tc[st._pt]||0)+1;st._pt=t;n=st.tc[t]||0}
-  return{team:st.players[t].name,who:team[n%team.length],next:team.length>1?team[(n+1)%team.length]:''};
+  const n=tmIdx(st,scr);
+  return{team:st.players[t].name,who:team[n],next:team.length>1?team[(n+1)%team.length]:''};
 }
 let tmLastWho='';
 function tmUpdate(scr){
@@ -7465,7 +7468,14 @@ function tmUpdate(scr){
   el.style.display='';el.innerHTML=`👥 <b>${esc(w.who)}</b> ${esc(L('to throw for {team}',{team:w.team}))}${w.next?` <small>· ${esc(L('then {name}',{name:w.next}))}</small>`:''}`;
   const key=scr+w.team+w.who;if(key!==tmLastWho){tmLastWho=key;if($(scr).classList.contains('on'))toast(L('{name} to throw',{name:w.who}))}
 }
-{const w=(f,scr)=>function(){const r=f.apply(this,arguments);try{tmUpdate(scr)}catch(e){}return r};
+function tmIdx(st,scr){const t=st.turn,team=st.tm[t];let n;
+  if(scr==='game')n=(st.players[t].visits||[]).length;else if(scr==='fin')n=(st.players[t].log||[]).length;
+  else{st.tc=st.tc||st.tm.map(()=>0);if(st._pt!=null&&st._pt!==t)st.tc[st._pt]=(st.tc[st._pt]||0)+1;st._pt=t;n=st.tc[t]||0}
+  return n%team.length}
+function tmSetCpu(scr){const st=TM_SCR[scr]();if(!st||!st.tm||!st.tmc||!st.players||st.online)return;
+  const i=st.over?-1:tmIdx(st,scr);
+  st.players.forEach((p,k)=>{p.cpu=(k===st.turn&&i>=0)?st.tmc[k][i]:-1})}
+{const w=(f,scr)=>function(){try{tmSetCpu(scr)}catch(e){}const r=f.apply(this,arguments);try{tmUpdate(scr)}catch(e){}return r};
  draw=w(draw,'game');drawCricket=w(drawCricket,'cricket');drawATW=w(drawATW,'atw');drawShanghai=w(drawShanghai,'shanghai');
  drawBob=w(drawBob,'bob');drawHalve=w(drawHalve,'halve');drawKiller=w(drawKiller,'killer');finDraw=w(finDraw,'fin');}
 
@@ -7481,6 +7491,23 @@ document.addEventListener('click',e=>{if(e.target.id==='finAdd'&&tmOn.f&&finName
   const keep=finNames;finNames=tn;try{_st.apply(this,arguments)}finally{finNames=keep}
   F.tm=tn.map(n=>tmPending?tmPending[n]:tmLast[n]);tmPending=null;finSave();finDraw();
 }}
+
+/* computers in team games: show the add-computer buttons and undo correctly */
+{const _d=drawGSetup;drawGSetup=function(){_d.apply(this,arguments);if(tmOn.g)$('gaddCpu').style.display=(CPUG.includes(gGame)&&gNames.length<8)?'inline-block':'none'}}
+$('gaddCpu').addEventListener('click',e=>{if(tmOn.g&&gNames.length>=GM[gGame].max&&gNames.length<8){e.stopImmediatePropagation();gNames.push('🤖 '+L('Club'));gCpu.push(2);drawGSetup()}},true);
+function tmUndoX01(){
+  if(!G||!G.tm||!G.tmc||!G.log.length)return false;
+  clearTimeout(cpuT1);clearTimeout(cpuT2);
+  let cpuVisit;
+  do{
+    const e=G.log.pop(),pl=G.players[e.p],j=pl.visits.length-1,team=G.tmc[e.p];
+    cpuVisit=team[((j%team.length)+team.length)%team.length]>=0;
+    pl.visits.pop();pl.score=e.prev;G.turn=e.p;
+  }while(cpuVisit&&G.log.length);
+  G.over=false;G.winner=null;entry='';tapSeq=[];save();draw();return true;
+}
+$('undo').addEventListener('click',e=>{if(G&&G.tm&&G.tmc&&!G.online){e.stopImmediatePropagation();tmUndoX01()}},true);
+{const _u=undo;undo=function(){if(G&&G.tm&&G.tmc&&!G.online)return tmUndoX01();return _u.apply(this,arguments)}}
 
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
