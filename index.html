@@ -8316,7 +8316,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)orientSoon
 /* ---------- TV: show each score big in the middle for 2 seconds ---------- */
 {const _x=liveExtra;liveExtra=function(){
   const r=_x.apply(this,arguments);
-  if(curG==='x01'&&G)return Object.assign({},r||{},{g:'x01',lv:G.players.map(p=>{const v=p.visits[p.visits.length-1];return [p.visits.length,v?(v.bust?-1:(v.v||0)):null]})});
+  if(curG==='x01'&&G)return Object.assign({},r||{},{g:'x01',lv:G.players.map(p=>{const v=p.visits[p.visits.length-1];return {n:p.visits.length,v:v?(v.bust?-1:(v.v||0)):null}})});
   return r;
 }}
 $('tv').insertAdjacentHTML('beforeend','<div id="tvHit" aria-live="polite"><div class="hitBox"><div class="hitNm"></div><div class="hitV"></div><div class="hitSub"></div></div></div>');
@@ -8335,13 +8335,13 @@ function tvHitShow(name,val,sub,cls){
     const d=watch.data,x=d&&d.x;
     if(!tv.on||!d||!x||x.g!=='x01'||!Array.isArray(x.lv)){tvHitPrev=null;return r}
     if(tvHitCode!==tv.code){tvHitCode=tv.code;tvHitPrev=null}
-    const prev=tvHitPrev;tvHitPrev=x.lv.map(a=>a.slice());
-    if(!prev||prev.length!==x.lv.length)return r; /* first look at this game: nothing new yet */
-    if(x.lv.some((a,i)=>prev[i]&&a[0]<prev[i][0])){clearTimeout(tvHitT);$('tvHit').className='';return r} /* undo: hide it */
-    x.lv.forEach((a,i)=>{
-      const was=prev[i]||[0,null];
-      if(a[0]!==was[0]+1)return; /* only a new visit, not an undo or a new game */
-      const p=(d.players||[])[i]||{},v=a[1];
+    const lv=x.lv.map(a=>Array.isArray(a)?{n:a[0],v:a[1]}:{n:+(a&&a.n)||0,v:a?a.v:null}),prev=tvHitPrev;tvHitPrev=lv;
+    if(!prev||prev.length!==lv.length)return r; /* first look at this game: nothing new yet */
+    if(lv.some((a,i)=>prev[i]&&a.n<prev[i].n)){clearTimeout(tvHitT);$('tvHit').className='';return r} /* undo: hide it */
+    lv.forEach((a,i)=>{
+      const was=prev[i]||{n:0,v:null};
+      if(a.n!==was.n+1)return; /* only a new visit, not an undo or a new game */
+      const p=(d.players||[])[i]||{},v=a.v;
       if(v===-1)tvHitShow(p.name,L('BUST'),'','bust');
       else if(d.over&&d.winner===i)tvHitShow(p.name,String(v),L('GAME SHOT!'),'gs');
       else tvHitShow(p.name,String(v),v===180?L('ONE HUNDRED AND EIGHTY!'):v>=100?L('TON+'):'',v===180?'max':v>=100?'ton':'');
@@ -8349,6 +8349,16 @@ function tvHitShow(name,val,sub,cls){
   }catch(e){}
   return r;
 }}
+
+/* if the database ever refuses the extra TV detail, still send the scores */
+{let wrapped=false;setInterval(()=>{
+  if(wrapped||!cloud.api||!cloud.api.publishSession)return;wrapped=true;
+  const pub=cloud.api.publishSession;
+  cloud.api.publishSession=function(code,doc){
+    try{return pub.call(this,code,doc)}
+    catch(e){if(doc&&doc.x){const d=Object.assign({},doc);delete d.x;try{return pub.call(this,code,d)}catch(x){}}return Promise.reject(e)}
+  };
+},1000)}
 
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
