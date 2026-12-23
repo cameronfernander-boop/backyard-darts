@@ -3732,11 +3732,12 @@ $('olShare').addEventListener('click',()=>{
 });
 
 /* ---------- voice chat between the two players of an online match ---------- */
-const TURN_CFG={app:'',key:''};
+const TURN_CFG={app:'',key:'',user:'3af1476934ca4efd65453779',pass:'seb4KhiW3ANkqvtP',host:'global.relay.metered.ca'};
 const VC={stream:null,pc:null,sid:0,muted:false,state:'off',seen:{},queue:[],remoteSet:false,making:false,answering:false,n:0,notified:0,retries:0,ice:null};
 async function vcIce(){
   if(VC.ice)return VC.ice;
   let list=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];
+  if(TURN_CFG.user&&TURN_CFG.pass){const h=TURN_CFG.host,u=TURN_CFG.user,c=TURN_CFG.pass;list=[{urls:['stun:stun.relay.metered.ca:80','stun:stun.l.google.com:19302']},{urls:['turn:'+h+':80','turn:'+h+':80?transport=tcp','turn:'+h+':443','turns:'+h+':443?transport=tcp'],username:u,credential:c}]}
   if(TURN_CFG.app&&TURN_CFG.key){
     try{
       const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),4000);
