@@ -7798,7 +7798,9 @@ setInterval(()=>{if(cloud.user&&cloud.api)invWatch()},5000);
 $('ocFr').parentNode.insertBefore($('ocTrn'),$('ocFr'));
 /* ---------- bull-off for any number of players ---------- */
 /* Everyone throws at the bull; tap players from closest to furthest and that becomes the throwing order. */
-let bullOrder=[];
+let bullOrder=[],bullThen=null;
+/* bullThen: what to start once the order is set (default: a 301-1001 game) */
+function bullFinish(o){const f=bullThen;bullThen=null;if(f)f(o);else beginX01(o,0)}
 $('bullModal').querySelector('p').textContent=L('Everyone throws one dart at the bull. Tap players from closest to furthest.');
 $('bullBtns').insertAdjacentHTML('afterend',`<div class="bullAct"><button class="big alt" id="bullReset">↺ ${esc(L('Start over'))}</button><button class="big alt" id="bullCancel">${esc(L('Cancel'))}</button></div>`);
 function bullDraw(){
@@ -7812,11 +7814,11 @@ $('bullModal').addEventListener('click',e=>{
   if(b){e.stopImmediatePropagation();const i=+b.dataset.b;if(bullOrder.includes(i))return;bullOrder.push(i);
     const list=pendingList||[];
     if(bullOrder.length>=list.length-1){list.forEach((_,k)=>{if(!bullOrder.includes(k))bullOrder.push(k)});bullDraw();
-      const ordered=bullOrder.map(k=>list[k]);setTimeout(()=>{$('bullModal').classList.remove('on');beginX01(ordered,0)},350)}
+      const ordered=bullOrder.map(k=>list[k]);setTimeout(()=>{$('bullModal').classList.remove('on');bullFinish(ordered)},350)}
     else bullDraw();
     return}
   if(e.target.closest('#bullReset')){bullOrder=[];bullDraw();return}
-  if(e.target.closest('#bullCancel'))$('bullModal').classList.remove('on');
+  if(e.target.closest('#bullCancel')){bullThen=null;$('bullModal').classList.remove('on')}
 },true);
 /* ---------- team play in every game ---------- */
 /* Each team is one "player" in the game with one shared score. Teammates take turns automatically:
@@ -9454,6 +9456,48 @@ $('olCreate').addEventListener('click',()=>{cnpOnline=olGame==='cricket'&&$('olC
 {const k=[...document.querySelectorAll('#tutorial details summary')].find(s=>s.textContent.trim()===L('Cricket')||s.textContent.trim()==='Cricket');
  if(k)k.parentElement.insertAdjacentHTML('afterend',`<details><summary>${esc(L('No-points Cricket'))}</summary><p>${esc(L('Played like Cricket, but there are no points. Extra hits on a number you have already closed don\'t count. The first player to close 15 to 20 and the bull wins. In the app: turn on No points in the Cricket setup. Numbers you have closed turn grey on the keypad.'))}</p></details>`);}
 $('menu2').addEventListener('click',()=>{if($('ctCut').checked)$('cnp').checked=false});
+/* ---------- Closest to the bull for every game ----------
+   The same bull-off as 301-1001 (tap players from closest to furthest) now works for Cricket, Around the World,
+   Shanghai, Bob's 27, Halve-It, Killer, 121 and Catch 40. One setting, shared by all games. */
+const BULL_TXT=()=>esc(L('Closest to the bull throws first (2 or more players)'));
+$('gLegChips').previousElementSibling.insertAdjacentHTML('beforebegin',`<label class="toggle" id="gBullRow"><input type="checkbox" id="gBull"> ${BULL_TXT()}</label>`);
+function bullOn(){try{return localStorage.getItem('byd-bull')==='1'}catch(e){return false}}
+function bullSet(v){try{localStorage.setItem('byd-bull',v?'1':'0')}catch(e){}$('bull').checked=v;$('gBull').checked=v;const f=$('finBull');if(f)f.checked=v}
+$('gBull').checked=bullOn();
+$('gBull').addEventListener('change',()=>bullSet($('gBull').checked));
+$('bull').addEventListener('change',()=>bullSet($('bull').checked));
+function bullAsk(list,then){
+  pendingList=list.slice();bullThen=then;
+  $('bullBtns').innerHTML='';$('bullModal').classList.add('on');
+}
+/* Cricket, Around the World, Shanghai, Bob's 27, Halve-It, Killer */
+let bullSkip=false;
+['cricket','atw','shanghai','bob','halve','killer'].forEach(k=>{
+  const g=GM[k];if(!g)return;const _st=g.start;
+  g.start=function(l){
+    const teams=typeof tmOn!=='undefined'&&tmOn.g;
+    const noCpu=teams||gCpu.every(v=>v<0);
+    if(bullSkip||!bullOn()||!l||l.length<2||!noCpu)return _st.apply(this,arguments);
+    const self=this,keepPending=typeof tmPending!=='undefined'?tmPending:null,keepC=typeof tmPendingC!=='undefined'?tmPendingC:null;
+    bullAsk(l,o=>{
+      if(keepPending){tmPending=keepPending;tmPendingC=keepC}
+      /* keep the names on the setup screen in the same order next time */
+      if(!teams&&o.length===gNames.length)gNames=o.slice();
+      bullSkip=true;try{_st.call(self,o)}finally{bullSkip=false}
+    });
+  };
+});
+/* 121 and Catch 40 */
+{const _fs=finSetup;finSetup=function(){const r=_fs.apply(this,arguments);
+  const go=$('finGo');if(go&&!$('finBull'))go.insertAdjacentHTML('beforebegin',`<label class="toggle" id="finBullRow"><input type="checkbox" id="finBull"${bullOn()?' checked':''}> ${BULL_TXT()}</label>`);
+  const fb=$('finBull');if(fb){fb.onchange=()=>bullSet(fb.checked);$('finBullRow').style.display=finNames.length>1?'':'none'}
+  return r}}
+{const _fst=finStart;finStart=function(){
+  const names=finNames.map((n,i)=>n.trim()||PN(i+1));
+  if(bullSkip||!bullOn()||names.length<2||!$('finS').classList.contains('on'))return _fst.apply(this,arguments);
+  const self=this;
+  bullAsk(names,o=>{finNames=o.slice();bullSkip=true;try{_fst.call(self)}finally{bullSkip=false}});
+}}
 
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
