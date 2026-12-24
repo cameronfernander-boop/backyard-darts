@@ -5382,17 +5382,21 @@ function lkPick(ctx,i,a){
   lkRedraw(ctx);
   toast(L('{name} is linked. The result will be sent to their account.',{name:nm}));
 }
+/* after picking a name the list closes and the rows move up, so the same tap's click can land on
+   "+ Add player" underneath. Ignore clicks for a moment after a pick. */
+let lkEat=0;
+document.addEventListener('click',e=>{if(Date.now()<lkEat){lkEat=0;e.preventDefault();e.stopImmediatePropagation()}},true);
 ['names','gnames'].forEach(id=>{
   const box=$(id),ctx=id==='names'?'x':'g';
   box.addEventListener('input',e=>{if(e.target.dataset.i!==undefined)lkSuggest(ctx,+e.target.dataset.i,e.target)});
   /* pick on pointerdown so the keyboard closing doesn't swallow the tap */
   box.addEventListener('pointerdown',e=>{
     const m=e.target.closest('.lkDrop [data-me]');
-    if(m){e.preventDefault();const dr=m.closest('.lkDrop'),arr=lkArr(dr.dataset.ctx),k=+dr.dataset.i,me=lkMyName();
+    if(m){e.preventDefault();lkEat=Date.now()+700;const dr=m.closest('.lkDrop'),arr=lkArr(dr.dataset.ctx),k=+dr.dataset.i,me=lkMyName();
       if(lkGet(arr[k]))delete lkMap()[lkKey(arr[k])],lkSaveMap();
       arr[k]=String(me).slice(0,14);lkDropClose();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();lkRedraw(dr.dataset.ctx);return}
     const b=e.target.closest('.lkDrop [data-uid]');if(!b)return;
-    e.preventDefault();
+    e.preventDefault();lkEat=Date.now()+700;
     const dr=b.closest('.lkDrop'),a=lkShown.find(x=>x.uid===b.dataset.uid);
     if(a)lkPick(dr.dataset.ctx,+dr.dataset.i,a);
   });
@@ -8551,7 +8555,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)orientSoon
 /* ---------- TV: show each score big in the middle for 2 seconds ---------- */
 {const _x=liveExtra;liveExtra=function(){
   const r=_x.apply(this,arguments);
-  if(curG==='x01'&&G)return Object.assign({},r||{},{g:'x01',lv:G.players.map(p=>{const v=p.visits[p.visits.length-1];return {n:p.visits.length,v:v?(v.bust?-1:(v.v||0)):null}})});
+  if(curG==='x01'&&G)return Object.assign({},r||{},{g:'x01',dbl:!!G.dbl,lv:G.players.map(p=>{const v=p.visits[p.visits.length-1];return {n:p.visits.length,v:v?(v.bust?-1:(v.v||0)):null}})});
   return r;
 }}
 $('tv').insertAdjacentHTML('beforeend','<div id="tvHit" aria-live="polite"><div class="hitBox"><div class="hitNm"></div><div class="hitV"></div><div class="hitSub"></div></div></div>');
@@ -8607,6 +8611,23 @@ liveSync=function(){
       if(doc.x){live.noX=true;delete doc.x;cloud.api.publishSession(live.code,doc).catch(()=>{})}
     });
   },120);
+};
+
+/* closeout routes on the TV: read the finish rule from the game details, so titles like
+   "501 · Double in · Double out" (or a translated title) still show the route under the score */
+tvCo=function(d,p){
+  const x=d.x||{},t=String(d.title||'');let dbl;
+  if(x.g==='x01'&&typeof x.dbl==='boolean')dbl=x.dbl;
+  else if(/^\d+ · /.test(t)&&/Double out/.test(t))dbl=true;
+  else if(/^\d+ · /.test(t)&&/Straight out/.test(t))dbl=false;
+  else return '';
+  const r=parseInt(p.main,10);
+  if(!(r>0)||r>180)return '';
+  if(dbl&&r<2)return '';
+  let segs=bestRoute(r,dbl),left=null;
+  if(!segs&&dbl){const tp=setupTip(r);if(tp){segs=tp.segs;left=tp.left}}
+  if(!segs)return '<div class="tvco no">'+esc(L('No checkout'))+'</div>';
+  return '<div class="tvco'+(left!==null?' set':'')+'">'+segs.map(q=>'<span>'+esc(q.lab)+'</span>').join('')+(left!==null?'<small>'+esc(L('Leaves {n}',{n:left}))+'</small>':'')+'</div>';
 };
 /* ---------- Double in (301 to 1001) ----------
    A player's score only starts counting once they hit a double (or the bullseye).
