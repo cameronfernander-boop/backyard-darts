@@ -897,6 +897,9 @@ body:not(.hasTabs) :is(#game,#cricket,#atw,#shanghai,#bob,#halve,#killer,#fin).s
 /* compact big layout: smaller numbers so the player's name is never cut off */
 #cards.stack.stackS .s{font-size:clamp(30px,calc(100cqh / var(--n,2) * .34),120px)}
 #cards.stack.stackS .pc{padding:6px 14px}
+/* the "whose turn" line stays on one line, so the screen doesn't change size from turn to turn */
+.turnRow #turn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.turnRow .modePill,.turnRow .tkPot{flex:none}
 #tvHit{position:absolute;top:0;left:0;right:0;bottom:0;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;z-index:20;background:rgba(3,10,12,.55)}
 #tv{position:relative}
 #tvHit .hitBox{background:#08161a;border:.6vh solid #00abc9;border-radius:4vh;padding:3vh 7vw 4vh;text-align:center;}
@@ -8641,11 +8644,20 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)orientSoon
   const c=$('cards'),g=$('game');
   c.classList.remove('stackS');
   const want=c.classList.contains('stack');
+  /* once a game needed the compact layout, keep it for the rest of that game so the screen doesn't jump between turns */
+  const key=G?(G.gid||'')+'|'+innerWidth+'x'+innerHeight:'';
+  if(want&&key&&fitStack.compact===key&&g.classList.contains('on')){
+    c.classList.add('stackS');g.classList.remove('tight','tight2');
+    if(g.scrollHeight>innerHeight+1)g.classList.add('tight');
+    if(g.scrollHeight<=innerHeight+1)return;
+    c.classList.remove('stackS');
+  }
   _fit.apply(this,arguments);
   if(!want||c.classList.contains('stack')||!g.classList.contains('on'))return;
   c.classList.add('stack','stackS');g.classList.remove('tight','tight2');
   if(g.scrollHeight>innerHeight+1)g.classList.add('tight');
   if(g.scrollHeight>innerHeight+1){c.classList.remove('stack','stackS');_fit.apply(this,arguments)}
+  else fitStack.compact=key;
 }}
 /* ---------- TV: show each score big in the middle for 2 seconds ---------- */
 {const _x=liveExtra;liveExtra=function(){
@@ -10705,7 +10717,7 @@ try{const ul=document.querySelector('#tkModal .tkHow ul');if(ul)ul.insertAdjacen
    Phones and TVs often keep running an old copy of the app for days. Every few minutes (and when the app comes
    back to the front) this checks the live index.html for a newer build and offers a one-tap update.
    A TV scoreboard reconnects to its game by itself after updating. */
-const BYD_BUILD='cca80b39cc';
+const BYD_BUILD='2d9ffe2a57';
 let updFound=false;
 async function updCheck(){
   if(updFound||!navigator.onLine||!/^https?:/.test(location.protocol))return;
