@@ -894,6 +894,9 @@ body.jrMode #lbTabO,body.jrMode #mOnline,body.jrMode #mPro,body.jrMode #meAcct,b
 #cards.stack.stackS{min-height:calc(var(--n,2)*56px)}
 #game .hfBar{margin:4px 0 2px;padding:5px 12px}
 body:not(.hasTabs) :is(#game,#cricket,#atw,#shanghai,#bob,#halve,#killer,#fin).screen.on{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+/* compact big layout: smaller numbers so the player's name is never cut off */
+#cards.stack.stackS .s{font-size:clamp(30px,calc(100cqh / var(--n,2) * .34),120px)}
+#cards.stack.stackS .pc{padding:6px 14px}
 #tvHit{position:absolute;top:0;left:0;right:0;bottom:0;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;z-index:20;background:rgba(3,10,12,.55)}
 #tv{position:relative}
 #tvHit .hitBox{background:#08161a;border:.6vh solid #00abc9;border-radius:4vh;padding:3vh 7vw 4vh;text-align:center;}
@@ -1164,7 +1167,8 @@ body.jrMode #tkChip{display:none}
 .tkCode b{flex:1;font-size:17px;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis}
 .tkEnter{display:flex;gap:8px;margin-top:6px}
 .tkEnter input{flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
-.tkPot{display:block;margin:2px auto 0;width:max-content;max-width:100%;background:#f4c430;color:#16211b;font-weight:900;font-size:12px;line-height:1.5;padding:0 9px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkPot{flex:none;margin:0 6px;background:#f4c430;color:#16211b;font:inherit;font-weight:900;font-size:13px;line-height:1;padding:6px 9px;border:0;border-radius:12px;white-space:nowrap;cursor:pointer;vertical-align:middle}
+#cTurn .tkPot,#aTurn .tkPot,#sTurn .tkPot,#bTurn .tkPot,#hTurn .tkPot,#kTurn .tkPot{display:inline-block;margin-left:8px}
 .tkPill{display:none!important}
 #updBar{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:60;display:flex;align-items:center;gap:10px;background:#16211b;color:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.35);font-weight:700;font-size:14px}
 #updBar span{flex:1}
@@ -10152,21 +10156,29 @@ function tkPotOnline(){
   if((b.players||[]).length===2)return '🪙 '+L('Pot {n}',{n:b.stake*2});
   return '🪙 '+L('{n} bet · waiting',{n:b.stake});
 }
-/* the pot is shown as a small line under the game's title, so it never covers the players */
-function tkPotSet(t){
+/* the pot is a small badge in the "whose turn" row, so the header and the score cards keep their size */
+const TK_TURN={game:'#game .turnRow',cricket:'#cTurn',atw:'#aTurn',shanghai:'#sTurn',bob:'#bTurn',halve:'#hTurn',killer:'#kTurn'};
+function tkPotSet(t,full){
   document.querySelectorAll('.tkPot').forEach(el=>{if(!t||!el.closest('.screen.on'))el.remove()});
   if(!t)return;
-  const ti=document.querySelector('.screen.on > .bar .t');if(!ti)return;
-  let el=ti.querySelector('.tkPot');
-  if(!el){el=document.createElement('small');el.className='tkPot';ti.appendChild(el)}
+  const scr=document.querySelector('.screen.on');if(!scr||!TK_TURN[scr.id])return;
+  const host=document.querySelector(TK_TURN[scr.id]);if(!host)return;
+  let el=host.querySelector('.tkPot');
+  if(!el){el=document.createElement('button');el.className='tkPot';el.type='button';
+    el.addEventListener('click',ev=>{ev.stopPropagation();toast(el.dataset.full||el.textContent)});
+    if(scr.id==='game'){const tu=$('turn');tu.insertAdjacentElement('afterend',el)}else host.appendChild(el)}
   if(el.textContent!==t)el.textContent=t;
+  el.dataset.full=full||t;
 }
 function tkPill(){
   let t='';try{t=tkPotOnline();if(!t&&typeof tklPotText==='function')t=tklPotText()}catch(e){}
-  tkPotSet(t);
+  /* short on the badge ("🪙 100"), the full line when tapped */
+  const short=t?t.replace(/^🪙\s*/,'').split(' · ')[0].replace(/[^0-9]/g,''):'';
+  tkPotSet(t?(short?'🪙 '+short:t.split(' · ')[0]):'',t);
 }
 /* game titles are redrawn often: put the pot line back each time */
-TK_SCREENS.forEach(id=>{const ti=document.querySelector('#'+id+' > .bar .t');if(ti)new MutationObserver(()=>{if(!ti.querySelector('.tkPot'))tkPill()}).observe(ti,{childList:true,characterData:true,subtree:true})});
+/* the turn lines are redrawn often: put the badge back each time */
+['cTurn','aTurn','sTurn','bTurn','hTurn','kTurn'].forEach(id=>{const el=$(id);if(el)new MutationObserver(()=>{if(!el.querySelector('.tkPot'))tkPill()}).observe(el,{childList:true,characterData:true})});
 window.addEventListener('resize',()=>{try{tkPill()}catch(e){}});
 setInterval(()=>{try{tkPill()}catch(e){}},2000);
 {const _s=show;show=function(){const r=_s.apply(this,arguments);try{tkPill()}catch(e){}return r}}
@@ -10693,7 +10705,7 @@ try{const ul=document.querySelector('#tkModal .tkHow ul');if(ul)ul.insertAdjacen
    Phones and TVs often keep running an old copy of the app for days. Every few minutes (and when the app comes
    back to the front) this checks the live index.html for a newer build and offers a one-tap update.
    A TV scoreboard reconnects to its game by itself after updating. */
-const BYD_BUILD='ee41984d7c';
+const BYD_BUILD='cca80b39cc';
 let updFound=false;
 async function updCheck(){
   if(updFound||!navigator.onLine||!/^https?:/.test(location.protocol))return;
