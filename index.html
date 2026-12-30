@@ -11382,11 +11382,22 @@ function shSave(l){try{localStorage.setItem(SH_KEY,JSON.stringify(l.slice(0,SH_M
 function shRead(kind){try{return JSON.parse(localStorage.getItem(SH_KINDS[kind].key))}catch(e){return null}}
 function shWrite(kind,st){try{if(st)localStorage.setItem(SH_KINDS[kind].key,JSON.stringify(st));else localStorage.removeItem(SH_KINDS[kind].key)}catch(e){}}
 /* worth keeping: not online, not finished (a match between legs counts), and at least one throw made */
+/* the legs won, counting a final leg the saved copy hasn't added yet (a game is saved just before its leg is counted) */
+function shWins(st){
+  const w=st.m.w.slice();
+  if(st.over&&!st.m.c){
+    let wi=typeof st.winner==='number'?[st.winner]:Array.isArray(st.winners)?st.winners:null;
+    /* Bob's 27 doesn't store its winner: highest score among those still in */
+    if(!wi&&st.players&&st.players.every(p=>'out' in p)){const al=st.players.map((p,i)=>p.out?-1:i).filter(i=>i>=0),pool=al.length?al:st.players.map((p,i)=>i),mx=Math.max(...pool.map(i=>st.players[i].score));wi=pool.filter(i=>st.players[i].score===mx)}
+    if(wi&&wi.length===1&&w[wi[0]]!=null)w[wi[0]]++;
+  }
+  return w;
+}
 function shOpen(st){
   if(!st||st.online)return false;
-  const matchOn=st.m&&!mDone(st);
+  const matchOn=st.m&&Math.max(...shWins(st))<st.m.t;
   if(st.over&&!matchOn)return false;
-  if(matchOn&&Math.max(...st.m.w)>0)return true;
+  if(matchOn&&Math.max(...shWins(st))>0)return true;
   const played=(st.log&&st.log.length)||(st.hist&&st.hist.length)||(st.players||[]).some(p=>(p.visits&&p.visits.length)||p.darts);
   return !!played;
 }
@@ -11410,9 +11421,9 @@ Object.keys(SH_KINDS).filter(k=>k!=='x01').forEach(k=>{const g=GM[k];if(g)g.star
 /* ---- describing a saved game ---- */
 function shScore(kind,st){
   const pl=st.players||[];
-  if(st.m&&!mDone(st)){
+  if(st.m&&Math.max(...shWins(st))<st.m.t){
     /* a leg that just ended may not be counted in the saved copy yet */
-    const w=st.m.w.slice();if(st.over&&!st.m.c&&typeof st.winner==='number'&&w[st.winner]!=null)w[st.winner]++;
+    const w=shWins(st);
     return pl.map((p,i)=>`${p.name} ${w[i]}`).join(' – ')+' · '+L('First to {n}',{n:st.m.t});
   }
   if(kind==='x01')return pl.map(p=>`${p.name} ${p.score}`).join(' · ');
@@ -11492,7 +11503,7 @@ setTimeout(shButtons,800);
    Phones and TVs often keep running an old copy of the app for days. Every few minutes (and when the app comes
    back to the front) this checks the live index.html for a newer build and offers a one-tap update.
    A TV scoreboard reconnects to its game by itself after updating. */
-const BYD_BUILD='c7a0c40b17';
+const BYD_BUILD='b0e1b2835c';
 let updFound=false;
 async function updCheck(){
   if(updFound||!navigator.onLine||!/^https?:/.test(location.protocol))return;
