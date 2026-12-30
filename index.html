@@ -11508,7 +11508,7 @@ setTimeout(shButtons,800);
    Phones and TVs often keep running an old copy of the app for days. Every few minutes (and when the app comes
    back to the front) this checks the live index.html for a newer build and offers a one-tap update.
    A TV scoreboard reconnects to its game by itself after updating. */
-const BYD_BUILD='9a0026dfd7';
+const BYD_BUILD='df9dd02d1f';
 let updFound=false;
 async function updCheck(){
   if(updFound||!navigator.onLine||!/^https?:/.test(location.protocol))return;
@@ -11525,11 +11525,42 @@ function updShow(){
   $('updGo').addEventListener('click',updNow);
   setTimeout(()=>{try{$('updGo').focus({preventScroll:true})}catch(e){}},300);
 }
-function updNow(){
+/* update for real: refresh the offline helper, throw away the saved copy, and load the page fresh
+   (a plain reload can hand back the old copy on iPhones) */
+async function updNow(){
   try{if(typeof tv!=='undefined'&&tv.on&&tv.code)sessionStorage.setItem('byd-tv-resume',tv.code)}catch(e){}
-  location.reload();
+  try{const b=$('updGo');if(b){b.disabled=true;b.textContent='…'}}catch(e){}
+  try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistration();if(r)await Promise.race([r.update(),new Promise(z=>setTimeout(z,2500))])}}catch(e){}
+  try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+  try{sessionStorage.setItem('byd-upd-try',BYD_BUILD)}catch(e){}
+  const q=new URLSearchParams(location.search);q.set('u',Date.now().toString(36));
+  location.replace(location.pathname+'?'+q.toString()+location.hash);
 }
-setTimeout(updCheck,20000);
+/* take the update marker back out of the address */
+try{const q=new URLSearchParams(location.search);if(q.has('u')){q.delete('u');const s=q.toString();history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}}catch(e){}
+/* a new version waiting when the app opens: update straight away, unless a game, the TV screen or a form is in use */
+function updQuiet(){
+  try{
+    if(typeof tv!=='undefined'&&tv.on)return false;
+    const s=document.querySelector('.screen.on'),id=s?s.id:'';
+    if(!['home','tPractice','tOnline','tMore','lb','about','news','tutorial','tuts','themes','legal','fr','trn','rp','gate'].includes(id))return false;
+    if(document.querySelector('.modal.on'))return false;
+    const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;
+    return true;
+  }catch(e){return false}
+}
+async function updFirst(){
+  if(!navigator.onLine||!/^https?:/.test(location.protocol))return;
+  try{
+    const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const m=/const BYD_BUILD='([0-9a-f]{10})'/.exec(await r.text());
+    if(!m||m[1]===BYD_BUILD||BYD_BUILD.length!==10)return;
+    let tried='';try{tried=sessionStorage.getItem('byd-upd-try')||''}catch(e){}
+    if(updQuiet()&&tried!==BYD_BUILD){updNow();return}   /* tried once already this session: show the bar instead of looping */
+    updShow();
+  }catch(e){}
+}
+setTimeout(updFirst,4000);
 setInterval(updCheck,10*60e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck()});
 /* a TV that just updated goes straight back to its game */
