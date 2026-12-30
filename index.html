@@ -1232,6 +1232,11 @@ body.jrMode #tkChip{display:none}
 .tvSwPad .del{grid-column:span 1}
 .tvSwMsg{min-height:1.2em;text-align:center;font-weight:700;color:#e0523a;margin:6px 0}
 #tvSwMsgBtn{max-width:min(60vw,520px);font-size:min(3.2vh,3vw)}
+/* quick-score buttons (26, 41, 100, 180...): white numbers in every theme */
+#keys .qk{color:#fff;font-weight:800;background:var(--green);border-color:var(--green)}
+#keys .qk:active{filter:brightness(.88)}
+[data-theme=dark] #keys .qk{background:var(--tint);border-color:var(--aqua)}
+[data-theme=dark] #keys .qk:active{background:var(--press)}
 
 .thRow .ml small{display:block;font-size:12px;color:var(--mute);font-weight:500;margin-top:2px}
 .sndBtn{min-width:40px;justify-content:center}
@@ -11503,7 +11508,7 @@ setTimeout(shButtons,800);
    Phones and TVs often keep running an old copy of the app for days. Every few minutes (and when the app comes
    back to the front) this checks the live index.html for a newer build and offers a one-tap update.
    A TV scoreboard reconnects to its game by itself after updating. */
-const BYD_BUILD='b0e1b2835c';
+const BYD_BUILD='9a0026dfd7';
 let updFound=false;
 async function updCheck(){
   if(updFound||!navigator.onLine||!/^https?:/.test(location.protocol))return;
