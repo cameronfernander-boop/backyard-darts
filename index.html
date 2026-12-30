@@ -10990,10 +10990,12 @@ async function tklOnWait(b){
     TKL.active={id:w.id,ctx:w.ctx,stake:w.stake,game:w.game,uids:Object.fromEntries(w.others.map(o=>[lkKey(o.name),o.uid])),n:w.others.length+1};
     tkUpd(w.id,{started:1});
     toast(L('🪙 Everyone\'s in. {p} tokens to the winner!',{p:w.stake*(w.others.length+1)}));
+    /* the bet travels with the game, so a saved game resumed later still settles its own bet. The game may only
+       start after a bull-off, so hold the bet until the new game really exists, then attach it */
+    TKL.pend={tkl:Object.assign({},TKL.active),game:w.game,prev:tklState(w.game),names:[w.hostName].concat(w.others.map(o=>o.name)).filter(Boolean),t:Date.now()};
     TKL.bypass=true;try{$(w.ctx==='x'?'start':'gstart').click()}finally{TKL.bypass=false}
     TKL.wait=null;
-    /* the bet travels with the game: a saved game resumed later still settles its own bet */
-    const st=tklState(w.game);if(st&&!st.online){st.tkl=Object.assign({},TKL.active);tklSave(w.game)}
+    tklAttach();
   }
 }
 function tklCloseWait(){$('tklWait').classList.remove('on');if(TKL.unsubW){try{TKL.unsubW()}catch(e){}TKL.unsubW=null}}
@@ -11008,6 +11010,17 @@ $('tklCancel').addEventListener('click',()=>tklCallOff());
 $('tklNoBet').addEventListener('click',async()=>{const w=await tklCallOff();if(!w)return;TKL.stake[w.ctx]=0;TKL.bypass=true;try{$(w.ctx==='x'?'start':'gstart').click()}finally{TKL.bypass=false}});
 /* ---- the end of a bet game: send the winner with the results, the host's phone says who won ---- */
 const TKL_ST=()=>({x01:G,cricket:C,atw:A,shanghai:S,bob:B,halve:H,killer:K});
+/* attach a waiting bet to the game it was made for: the next new game of that kind, with the same number of players, within 30 minutes */
+function tklAttach(){
+  const p=TKL.pend;if(!p)return false;
+  if(Date.now()-p.t>30*60e3){TKL.pend=null;return false}
+  const st=tklState(p.game);
+  if(!st||st===p.prev||st.online||st.tkl||!st.players)return false;
+  if(p.tkl.n&&st.players.length!==p.tkl.n)return false;
+  st.tkl=p.tkl;TKL.pend=null;tklSave(p.game);
+  return true;
+}
+setInterval(()=>{if(TKL.pend)try{tklAttach()}catch(e){}},700);
 function tklState(g){return TKL_ST()[g]||null}
 function tklSave(g){try{if(g==='x01')save();else if(g==='cricket')saveC();else if(g==='atw')saveA();else saveG(g,tklState(g))}catch(e){}}
 /* the next leg keeps the bet; a rematch after the match doesn't */
@@ -11019,6 +11032,7 @@ function tklWinner(st,kind,idx){
 function tklUidOf(name){if(lkIsMe(name))return cloud.user.uid;const l=lkGet(name);return l&&l.uid||''}
 let tklSending=null;
 {const _ls=lkSend;lkSend=function(st,kind,sid,idx){
+  try{if(TKL.pend)tklAttach()}catch(e){}
   const a=st&&st.tkl;
   if(!a||st.online||kind!==a.game||!cloud.user)return _ls.apply(this,arguments);
   const wi=tklWinner(st,kind,idx);
@@ -11478,7 +11492,7 @@ setTimeout(shButtons,800);
    Phones and TVs often keep running an old copy of the app for days. Every few minutes (and when the app comes
    back to the front) this checks the live index.html for a newer build and offers a one-tap update.
    A TV scoreboard reconnects to its game by itself after updating. */
-const BYD_BUILD='7cdb1b1d46';
+const BYD_BUILD='c7a0c40b17';
 let updFound=false;
 async function updCheck(){
   if(updFound||!navigator.onLine||!/^https?:/.test(location.protocol))return;
