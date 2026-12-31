@@ -3786,7 +3786,17 @@ async function initCloud(){
       betDecline:id=>FS.updateDoc(FS.doc(db,'bets',id),{['declined.'+auth.currentUser.uid]:true}),
       betStart:id=>FS.updateDoc(FS.doc(db,'bets',id),{started:true}),
       betCancel:id=>FS.updateDoc(FS.doc(db,'bets',id),{cancel:true}),
-      betInvites:cb=>FS.onSnapshot(FS.query(FS.collection(db,'bets'),FS.where('invited','array-contains',auth.currentUser.uid),FS.limit(20)),s=>cb(s.docs.map(d=>Object.assign({id:d.id},d.data()))),()=>{}),
+      betInvites:cb=>{
+        /* only bets still waiting to start (old finished ones pile up and used to push new requests out of a short list);
+           if the database can't run that search, fall back to a long unfiltered list */
+        const uid=auth.currentUser.uid,col=FS.collection(db,'bets'),map=s=>cb(s.docs.map(d=>Object.assign({id:d.id},d.data())));
+        let un=null,dead=false;
+        un=FS.onSnapshot(FS.query(col,FS.where('invited','array-contains',uid),FS.where('started','==',false),FS.where('cancel','==',false),FS.limit(50)),map,()=>{
+          if(dead)return;try{un&&un()}catch(e){}
+          un=FS.onSnapshot(FS.query(col,FS.where('invited','array-contains',uid),FS.limit(500)),map,()=>{});
+        });
+        return ()=>{dead=true;try{un&&un()}catch(e){}};
+      },
       tokBonus:amount=>{const amt=Math.floor(Math.min(amount,1000)/5)*5;if(amt<5)return Promise.resolve({amt:0});
         return FS.updateDoc(FS.doc(db,'users',auth.currentUser.uid),{tok:FS.increment(amt),bonusAt:FS.serverTimestamp()}).then(()=>({amt}))},
       refSet:who=>FS.updateDoc(FS.doc(db,'users',auth.currentUser.uid),{referredBy:who}),
@@ -3799,7 +3809,7 @@ async function initCloud(){
         const n=d.stakes[uid]||0;t.update(ref,{['refunded.'+uid]:true});t.update(FS.doc(db,'users',uid),{tok:FS.increment(n),tokBet:id});return n}),
       betGet:async id=>{try{const s=await FS.getDoc(FS.doc(db,'bets',id));return s.exists()?Object.assign({id},s.data()):null}catch(e){return null}},
       betWatch:(id,cb)=>FS.onSnapshot(FS.doc(db,'bets',id),s=>cb(s.exists()?Object.assign({id},s.data()):null),()=>{}),
-      myBets:async()=>(await FS.getDocs(FS.query(FS.collection(db,'bets'),FS.where('players','array-contains',auth.currentUser.uid),FS.limit(60)))).docs.map(d=>Object.assign({id:d.id},d.data())),
+      myBets:async()=>(await FS.getDocs(FS.query(FS.collection(db,'bets'),FS.where('players','array-contains',auth.currentUser.uid),FS.limit(300)))).docs.map(d=>Object.assign({id:d.id},d.data())),
       jrBoard:async n=>(await FS.getDocs(FS.query(FS.collection(db,'juniors'),FS.orderBy('wins','desc'),FS.limit(n)))).docs.map(d=>Object.assign({id:d.id},d.data())),
       pushGame:(key,payload)=>FS.setDoc(FS.doc(db,'users',cloud.user.uid,'games',key),payload),
       searchUsers:async q=>{const col=FS.collection(db,'users'),out=new Map(),vs=[...new Set([q,q.charAt(0).toUpperCase()+q.slice(1),q.toLowerCase(),q.toUpperCase()])];for(const v of vs){const s=await FS.getDocs(FS.query(col,FS.orderBy('name'),FS.startAt(v),FS.endAt(v+'\uf8ff'),FS.limit(8)));s.docs.forEach(d=>out.set(d.id,Object.assign({uid:d.id},d.data())))}return [...out.values()].slice(0,12)},
@@ -3823,9 +3833,9 @@ async function initCloud(){
         await AU.deleteUser(u);
       },
       okResult:id=>FS.updateDoc(FS.doc(db,'results',id),{ok:true}),
-      mySent:async()=>(await FS.getDocs(FS.query(FS.collection(db,'results'),FS.where('from','==',cloud.user.uid),FS.limit(40)))).docs.map(d=>Object.assign({id:d.id},d.data())),
+      mySent:async()=>{const col=FS.collection(db,'results'),me=cloud.user.uid,m=s=>s.docs.map(d=>Object.assign({id:d.id},d.data()));try{return m(await FS.getDocs(FS.query(col,FS.where('from','==',me),FS.where('ok','==',true),FS.limit(100))))}catch(e){return m(await FS.getDocs(FS.query(col,FS.where('from','==',me),FS.limit(500))))}},
       delResult:id=>FS.deleteDoc(FS.doc(db,'results',id)),
-      myResults:async()=>(await FS.getDocs(FS.query(FS.collection(db,'results'),FS.where('to','==',cloud.user.uid),FS.limit(20)))).docs.map(d=>Object.assign({id:d.id},d.data())),
+      myResults:async()=>(await FS.getDocs(FS.query(FS.collection(db,'results'),FS.where('to','==',cloud.user.uid),FS.limit(300)))).docs.map(d=>Object.assign({id:d.id},d.data())),
       getGame:key=>FS.getDoc(FS.doc(db,'users',cloud.user.uid,'games',key)).then(s=>s.exists()?s.data():null),
       async getLeaderboard(cc,n){
         const col=FS.collection(db,'users');
@@ -11517,7 +11527,7 @@ setTimeout(shButtons,800);
    Phones and TVs often keep running an old copy of the app for days. Every few minutes (and when the app comes
    back to the front) this checks the live index.html for a newer build and offers a one-tap update.
    A TV scoreboard reconnects to its game by itself after updating. */
-const BYD_BUILD='6ebca4b26b';
+const BYD_BUILD='077c22dbe3';
 let updFound=false;
 async function updCheck(){
   if(updFound||!navigator.onLine||!/^https?:/.test(location.protocol))return;
