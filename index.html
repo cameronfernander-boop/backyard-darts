@@ -3849,6 +3849,7 @@ async function initCloud(){
         catch(e){r.read=e.code||String(e)}
         try{await FS.updateDoc(ref,{lastSeen:Date.now()});r.save='ok'}catch(e){r.save=e.code||String(e)}
         return r},
+      watchResults:cb=>FS.onSnapshot(FS.query(FS.collection(db,'results'),FS.where('to','==',auth.currentUser.uid),FS.limit(300)),()=>cb(),()=>{}),
       mySent:async()=>{const col=FS.collection(db,'results'),me=cloud.user.uid,m=s=>s.docs.map(d=>Object.assign({id:d.id},d.data()));try{return m(await FS.getDocs(FS.query(col,FS.where('from','==',me),FS.where('ok','==',true),FS.limit(100))))}catch(e){return m(await FS.getDocs(FS.query(col,FS.where('from','==',me),FS.limit(500))))}},
       delResult:id=>FS.deleteDoc(FS.doc(db,'results',id)),
       myResults:async()=>(await FS.getDocs(FS.query(FS.collection(db,'results'),FS.where('to','==',cloud.user.uid),FS.limit(300)))).docs.map(d=>Object.assign({id:d.id},d.data())),
@@ -5731,6 +5732,16 @@ show=function(id){_showRes(id);if(id==='home'||id==='lb')setTimeout(resCheck,900
 const _statsAuthRes=statsAuth;
 statsAuth=function(u){_statsAuthRes(u);if(u)setTimeout(resCheck,4000)};
 setInterval(resCheck,90000);
+
+/* result cards arrive live (a new card shows within a second instead of at the next 90-second check) */
+let resLiveUn=null,resLiveUid='';
+setInterval(()=>{try{
+  const uid=cloud.user&&cloud.user.uid;
+  if(uid===resLiveUid)return;
+  if(resLiveUn){try{resLiveUn()}catch(e){}resLiveUn=null}
+  resLiveUid=uid||'';
+  if(uid&&cloud.api&&cloud.api.watchResults)resLiveUn=cloud.api.watchResults(()=>setTimeout(resCheck,400));
+}catch(e){}},2000);
 
 /* ---------- unique player names ---------- */
 /* Every account name is reserved in a "usernames" list so no two accounts can share a name. Capitals and
@@ -11132,7 +11143,7 @@ let tklSending=null;
   const pl=st.players||[],win=tklUidOf(pl[wi].name);
   tklSending={bet:a.id,betStake:a.stake,betPot:a.stake*a.n,betWin:win,betWinName:pl[wi].name};
   try{_ls.apply(this,arguments)}finally{tklSending=null}
-  /* the host's phone says who won, unless the win is undone in the next few seconds */
+  /* the host's phone says who won, unless the win is undone in the next 4 seconds */
   clearTimeout(TKL.voteT);
   const id=a.id;
   TKL.voteT=setTimeout(async()=>{
@@ -11142,7 +11153,7 @@ let tklSending=null;
     if(st.tkl&&st.tkl.id===id){st.tkl=null;tklSave(kind)}
     tkUpd(id,{voted:win});
     setTimeout(tkPending,1500);
-  },12000);
+  },4000);
 }}
 {const _fix=setInterval(()=>{if(!cloud.api||!cloud.api.sendResult||cloud.api._tklPatched)return;
   const f=cloud.api.sendResult;cloud.api._tklPatched=1;clearInterval(_fix);
@@ -11266,6 +11277,25 @@ function tklPotText(){
 }
 /* players who joined at the full amount get their extra back soon after someone calls an all-in with less */
 setInterval(()=>{try{if(cloud.user&&!document.hidden&&tkList().some(x=>!x.res))tkPending()}catch(e){}},45000);
+
+/* ---- get paid the moment everyone agrees: each phone watches its open bets live ----
+   (instead of checking every 45 seconds). The winner's phone collects the pot as soon as the last vote lands. */
+const TKW={};
+function tkwSync(){
+  if(!cloud.user||!cloud.api||!cloud.api.betWatch)return;
+  const want=new Set(tkList().filter(x=>!x.res||(x.res==='lost'&&!x.fin)).slice(0,10).map(x=>x.id));
+  Object.keys(TKW).forEach(id=>{if(!want.has(id)){try{TKW[id]()}catch(e){}delete TKW[id]}});
+  want.forEach(id=>{if(!TKW[id])TKW[id]=cloud.api.betWatch(id,b=>{tkwOn(b).catch(()=>{})})||(()=>{})});
+}
+async function tkwOn(b){
+  if(!b||!cloud.user)return;
+  const me=cloud.user.uid;
+  if(b.paid){tkSettled(b);setTimeout(tkwSync,50);return}
+  if(b.refunded&&b.refunded[me])return;
+  if(tkMutual(b)){if(!TK.claimed[b.id]){TK.claimed[b.id]=1;await tkRefundBet(b)}return}
+  if(tkAllSay(b,me)&&!TK.claimed[b.id]){await tkClaim(b);setTimeout(tkwSync,50)}
+}
+setInterval(()=>{try{tkwSync()}catch(e){}},3000);
 /* ---------- Hands-free: call each dart, and ask what's left ----------
    "Score triple twenty, five, double one"  -> 67   (also "treble", "T20", "double top", "bull", "outer bull", "miss")
    "What's left?" / "What do I need?" / "Score remaining" -> the app says the thrower's remaining score and a checkout. */
@@ -11592,7 +11622,7 @@ setTimeout(shButtons,800);
    Phones and TVs often keep running an old copy of the app for days. Every few minutes (and when the app comes
    back to the front) this checks the live index.html for a newer build and offers a one-tap update.
    A TV scoreboard reconnects to its game by itself after updating. */
-const BYD_BUILD='5bdaa1cc15';
+const BYD_BUILD='05a3c55b86';
 let updFound=false;
 async function updCheck(){
   if(updFound||!navigator.onLine||!/^https?:/.test(location.protocol))return;
