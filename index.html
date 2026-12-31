@@ -3700,22 +3700,22 @@ async function drawLb(){
   $('lbList').innerHTML='<div class="lbMsg">Loading…</div>';
   try{
     const scope=lbMode==='country'?cc:null;
-    const res=await cloud.api.getLeaderboard(scope,25);
+    const res=await cloud.api.getLeaderboard(scope,60);
     if(tok!==lbToken)return;
-    const rows=res.rows.filter(r=>(r.wins||0)>0);
+    const rows=lbShow(res.rows);
     if(!rows.length){
       $('lbList').innerHTML='<div class="lbMsg">No one is on this list yet.<br>Win a game against another player to be first!</div>';
     }else{
       let pos=0,prev=-1;
       $('lbList').innerHTML=rows.map((r,i)=>{
         if((r.wins||0)!==prev){pos=i+1;prev=r.wins||0}
-        const medal=pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':String(pos);
+        const medal=!((r.wins||0)>0)?String(pos):pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':String(pos);
         const me=r.uid===cloud.user.uid;
         return `<div class="lbRow ${me?'me':''}" data-uid="${esc(r.uid)}"><div class="pos">${medal}</div>${avatarHTML(r.avatar,38)}<div class="who"><b>${esc(r.name||L('Player'))}${onDot(r)}</b><span>${flagOf(r.country)} ${esc(L(rankOf(r.wins||0).name))}</span></div><div class="wins"><b>${r.wins||0}</b><span>${L('wins')}</span></div></div>`;
       }).join('');
     }
     const mine=cloud.profile&&cloud.profile.wins||0;
-    if(mine>0&&!rows.some(r=>r.uid===cloud.user.uid)){
+    if((mine>0||(cloud.profile&&cloud.profile.gamesPlayed>0))&&!rows.some(r=>r.uid===cloud.user.uid)){
       try{
         const above=await cloud.api.countAbove(scope,mine);
         if(tok===lbToken)$('lbYou').textContent=L('Your position: #{n} ({w} wins)',{n:above+1,w:mine});
@@ -9086,10 +9086,10 @@ async function jrBoard(){
   const tok=++jrBoardTok,box=$('lbJr');
   box.innerHTML=`<div class="lbMsg">${esc(L('Loading…'))}</div>`;
   try{
-    const rows=(await cloud.api.jrBoard(25)).filter(r=>(r.wins||0)>0);
+    const rows=lbShow(await cloud.api.jrBoard(60));
     if(tok!==jrBoardTok)return;
     if(!rows.length){box.innerHTML=`<div class="lbMsg">${esc(L('No juniors on the leaderboard yet.'))}</div>`}
-    else{let pos=0,prev=-1;box.innerHTML=rows.map((r,i)=>{if((r.wins||0)!==prev){pos=i+1;prev=r.wins||0}const medal=pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':String(pos);const mine=cloud.user&&r.parent===cloud.user.uid;
+    else{let pos=0,prev=-1;box.innerHTML=rows.map((r,i)=>{if((r.wins||0)!==prev){pos=i+1;prev=r.wins||0}const medal=!((r.wins||0)>0)?String(pos):pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':String(pos);const mine=cloud.user&&r.parent===cloud.user.uid;
       return `<div class="lbRow ${mine?'me':''}"><div class="pos">${medal}</div>${avatarHTML(r.av,38)}<div class="who"><b>${esc(r.name||L('Player'))}</b><span>${flagOf(r.cc)} ${esc(L(rankOf(r.wins||0).name))}</span></div><div class="wins"><b>${r.wins||0}</b><small>${esc(L('wins'))}</small></div></div>`}).join('')}
     box.insertAdjacentHTML('beforeend',`<div class="lbNote">${esc(L('Junior players under 18, added by a parent. Ranked by wins in online games and in games their parent confirmed.'))}</div>`);
   }catch(e){if(tok===jrBoardTok)box.innerHTML=`<div class="lbMsg">${esc(L('Couldn\'t load the leaderboard. Check your connection.'))}</div>`}
@@ -10476,6 +10476,9 @@ $('lbGame').addEventListener('click',e=>{const b=e.target.closest('[data-lg2]');
   const on=$('lbGame').querySelector('.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'})});
 {const _d=drawLb;drawLb=function(){const r=_d.apply(this,arguments);try{lbgPick()}catch(e){}return r}}
 const lbgWins=(r,g)=>(r&&r.byGame&&r.byGame[g]&&r.byGame[g].wins)||0;
+const lbgPlayed=(r,g)=>(r&&r.byGame&&r.byGame[g]&&r.byGame[g].played)||0;
+/* who shows on a list: anyone with at least one verified game; most wins first, then most games */
+function lbShow(rows){return (rows||[]).filter(r=>(r.gamesPlayed||0)>0||(r.wins||0)>0).sort((a,b)=>(b.wins||0)-(a.wins||0)||(b.gamesPlayed||0)-(a.gamesPlayed||0))}
 /* swap in the per-game lists */
 {const _fix=setInterval(()=>{if(!cloud.api||!cloud.api.getLeaderboard||cloud.api._lbgPatched)return;clearInterval(_fix);
   const A=cloud.api;A._lbgPatched=1;
@@ -10483,8 +10486,8 @@ const lbgWins=(r,g)=>(r&&r.byGame&&r.byGame[g]&&r.byGame[g].wins)||0;
   A.getLeaderboard=async function(cc,n){
     if(lbGame==='all'||!A.boardBy){lbgRows=[];return gl.apply(this,arguments)}
     const g=lbGame,res=await A.boardBy(cc,g,n);
-    res.rows.forEach(r=>{r._ow=r.wins||0;r.wins=lbgWins(r,g)});
-    lbgRows=res.rows.filter(r=>r.wins>0);return res;
+    res.rows.forEach(r=>{r._ow=r.wins||0;r._og=r.gamesPlayed||0;r.wins=lbgWins(r,g);r.gamesPlayed=lbgPlayed(r,g)});
+    lbgRows=lbShow(res.rows);return res;
   };
   A.countAbove=function(cc,w){
     if(lbGame==='all')return ca.apply(this,arguments);
@@ -10493,8 +10496,8 @@ const lbgWins=(r,g)=>(r&&r.byGame&&r.byGame[g]&&r.byGame[g].wins)||0;
   A.jrBoard=async function(n){
     if(lbGame==='all'||!A.jrBoardBy){lbgRows=[];return jb.apply(this,arguments)}
     const g=lbGame,rows=await A.jrBoardBy(g,n);
-    rows.forEach(r=>{r._ow=r.wins||0;r.wins=lbgWins(r,g)});
-    lbgRows=rows.filter(r=>r.wins>0);return rows;
+    rows.forEach(r=>{r._ow=r.wins||0;r._og=r.gamesPlayed||0;r.wins=lbgWins(r,g);r.gamesPlayed=lbgPlayed(r,g)});
+    lbgRows=lbShow(rows);return rows;
   };
 },800)}
 function lbgDecorate(box){
@@ -11589,7 +11592,7 @@ setTimeout(shButtons,800);
    Phones and TVs often keep running an old copy of the app for days. Every few minutes (and when the app comes
    back to the front) this checks the live index.html for a newer build and offers a one-tap update.
    A TV scoreboard reconnects to its game by itself after updating. */
-const BYD_BUILD='9bba06c7a1';
+const BYD_BUILD='5bdaa1cc15';
 let updFound=false;
 async function updCheck(){
   if(updFound||!navigator.onLine||!/^https?:/.test(location.protocol))return;
