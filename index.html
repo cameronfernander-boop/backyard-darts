@@ -79,7 +79,7 @@ header.bar .t{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis
 #leave{text-align:center;color:var(--mute);min-height:22px;margin-bottom:8px}
 #keys{display:flex;flex-direction:column;gap:8px;margin-top:auto}
 #keys .kMain{display:grid;grid-template-columns:56px repeat(3,1fr) 56px;gap:8px}
-#keys .kBot{display:grid;grid-template-columns:50px repeat(3,1fr) 50px;gap:6px}
+#keys .kBot{display:grid;grid-template-columns:50px 1fr 1.3fr 1fr 50px;gap:6px}
 #keys .kMain .go{grid-column:span 2;font-size:22px}
 #keys button{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px 0;font-size:24px;font-weight:700;color:var(--ink)}
 #keys button:active{background:var(--press)}
@@ -1251,6 +1251,8 @@ body.jrMode #tkChip{display:none}
 .abChk:disabled{opacity:.6}
 .abUpdOut{font-size:13px;margin-top:6px;min-height:0}
 .abUpdOut.ok{color:#3ecf7a}.abUpdOut.new{color:#ffc93c;font-weight:700}
+/* the 180 sits in the middle of the bottom row and stands out a little */
+#keys .kBot .qk.q180{font-size:25px;font-weight:900;letter-spacing:.5px}
 
 .thRow .ml small{display:block;font-size:12px;color:var(--mute);font-weight:500;margin-top:2px}
 .sndBtn{min-width:40px;justify-content:center}
@@ -1342,7 +1344,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <button class="qk" data-q="43">43</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="qk" data-q="85">85</button>
     <button class="qk" data-q="45">45</button><button data-k="del">⌫</button><button data-k="0">0</button><button data-k="go" class="go">Enter</button>
    </div>
-   <div class="kBot"><button data-k="miss" class="missK">Miss</button><button class="qk" data-q="100">100</button><button class="qk" data-q="140">140</button><button class="qk" data-q="180">180</button><button data-k="bust" class="bustK">Bust</button></div>
+   <div class="kBot"><button data-k="miss" class="missK">Miss</button><button class="qk" data-q="100">100</button><button class="qk q180" data-q="180">180</button><button class="qk" data-q="140">140</button><button data-k="bust" class="bustK">Bust</button></div>
   </div>
   <div id="tapPad" class="tapPad" style="display:none"></div>
 </section>
@@ -11688,7 +11690,7 @@ setTimeout(shButtons,800);
    Phones and TVs often keep running an old copy of the app for days. Every few minutes (and when the app comes
    back to the front) this checks the live index.html for a newer build and offers a one-tap update.
    A TV scoreboard reconnects to its game by itself after updating. */
-const BYD_BUILD='e56069101c';
+const BYD_BUILD='1216c69a82';
 let updFound=false;
 async function updCheck(){
   if(updFound||!navigator.onLine||!/^https?:/.test(location.protocol))return;
