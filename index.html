@@ -8643,26 +8643,29 @@ function stqAdd(kind,played,win,j){
   q.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),k:kind,p:played,w:win,j:j||null,t:Date.now()});
   stqSave(q);setTimeout(stqFlush,50);return Promise.resolve();
 }
+/* Send waiting games one at a time, 21 seconds apart (the database takes one game every 20 seconds).
+   A game the database refuses goes to the back of the line, so it can't hold up the games behind it. */
 async function stqFlush(){
   if(stqBusy||!cloud.api||!cloud.user||!cloud.api.addStatsRaw)return;
   stqBusy=true;clearTimeout(stqT);
   try{
-    for(let guard=0;guard<50;guard++){
-      let q=stqLoad();if(!q.length)break;
-      const x=q[0];x.s=1;stqSave(q);
-      let ok=false,drop=false;
-      try{await cloud.api.addStatsRaw(x.k,x.p,x.w,x.j||null);ok=true;try{localStorage.removeItem('byd-stq-err')}catch(z){}}
-      catch(e){
-        if(Date.now()-x.t>7*864e5)drop=true;
-        /* an Undo the database turns down can never go through: let it go so it doesn't hold up newer games */
-        if(x.p<0&&e&&e.code==='permission-denied')drop=true;
-        /* keep what went wrong, for the About screen */
-        try{const o=JSON.parse(localStorage.getItem('byd-stq-err')||'{}');localStorage.setItem('byd-stq-err',JSON.stringify({c:String(e&&e.code||'error'),m:String(e&&e.message||e).slice(0,140),n:(o.n||0)+1,t:o.t||Date.now(),l:Date.now()}))}catch(z){}
-      }
-      q=stqLoad();
-      if(ok||drop){q=q.filter(y=>y.id!==x.id);stqSave(q)}
-      else{q.forEach(y=>{if(y.id===x.id)delete y.s});stqSave(q);stqT=setTimeout(stqFlush,22000);break}
+    let q=stqLoad();if(!q.length)return;
+    const x=q[0];x.s=1;stqSave(q);
+    let ok=false,drop=false;
+    try{await cloud.api.addStatsRaw(x.k,x.p,x.w,x.j||null);ok=true;try{localStorage.removeItem('byd-stq-err')}catch(z){}}
+    catch(e){
+      const denied=e&&e.code==='permission-denied';
+      if(Date.now()-x.t>7*864e5)drop=true;
+      /* an Undo the database turns down can never go through */
+      if(x.p<0&&denied)drop=true;
+      /* a junior's game that keeps being refused: that junior profile is gone or isn't yours */
+      if(x.j&&denied&&(x.f||0)>=3)drop=true;
+      try{const o=JSON.parse(localStorage.getItem('byd-stq-err')||'{}');localStorage.setItem('byd-stq-err',JSON.stringify({c:String(e&&e.code||'error'),m:String(e&&e.message||e).slice(0,140),n:(o.n||0)+1,t:o.t||Date.now(),l:Date.now(),k:x.k,p:x.p,w:x.w,j:!!x.j,f:(x.f||0)+1}))}catch(z){}
     }
+    q=stqLoad().filter(y=>y.id!==x.id);
+    if(!ok&&!drop){delete x.s;x.f=(x.f||0)+1;q.push(x)}
+    stqSave(q);
+    if(q.length)stqT=setTimeout(stqFlush,21000);
   }finally{stqBusy=false}
 }
 setInterval(()=>{if(cloud.user&&stqLoad().length)stqFlush()},30000);
@@ -11514,7 +11517,7 @@ setTimeout(shButtons,800);
    Phones and TVs often keep running an old copy of the app for days. Every few minutes (and when the app comes
    back to the front) this checks the live index.html for a newer build and offers a one-tap update.
    A TV scoreboard reconnects to its game by itself after updating. */
-const BYD_BUILD='6dc6324baf';
+const BYD_BUILD='6ebca4b26b';
 let updFound=false;
 async function updCheck(){
   if(updFound||!navigator.onLine||!/^https?:/.test(location.protocol))return;
@@ -11584,7 +11587,7 @@ $('aboutBtn').addEventListener('click',()=>{try{
   const q=cloud.user?stqLoad():[],er=JSON.parse(localStorage.getItem('byd-stq-err')||'null');
   if(!q.length){box.style.display='none';return}
   const age=Math.round((Date.now()-Math.min(...q.map(x=>x.t)))/36e5);
-  box.textContent='⏳ '+L('{n} games waiting to be added to your rank',{n:q.length})+(age>=1?' · '+L('oldest: {h} h ago',{h:age}):'')+(er?' · '+L('Problem: {c}',{c:er.c})+(er.n>1?' (×'+er.n+')':''):'');
+  box.textContent='⏳ '+L('{n} games waiting to be added to your rank',{n:q.length})+(age>=1?' · '+L('oldest: {h} h ago',{h:age}):'')+(er?' · '+L('Problem: {c}',{c:er.c})+(er.n>1?' (×'+er.n+')':'')+(er.k?' · '+[er.k,er.p>0?'+1':String(er.p),'w'+er.w,er.j?'junior':''].filter(Boolean).join(' '):''):'');
   box.style.display='block';
 }catch(x){}});
 
